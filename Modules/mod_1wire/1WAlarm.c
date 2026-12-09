@@ -40,32 +40,7 @@ static void processProbe( struct section_1wAlarm *s){
 
 		publishLog('E', "[%s] %s : %s", s->common.section.uid, s->common.file, emsg);
 
-		if(strlen(s->common.section.topic) + 7 < MAXLINE){  /* "/Alarm" +1 */
-			int msg;
-			strcpy(l, "Alarm/");
-			strcat(l, s->common.section.topic);
-			msg = strlen(l) + 2;
-
-			if(strlen(s->common.file) + strlen(emsg) + 5 < MAXLINE - msg){ /* S + " : " + 0 */
-				*(l + msg) = 'S';
-				strcpy(l + msg + 1, s->common.file);
-				strcat(l + msg, " : ");
-				strcat(l + msg, emsg);
-
-				mqttpublish(cfg.client, l, strlen(l + msg), l + msg, 0);
-			} else if( strlen(emsg) + 2 < MAXLINE - msg ){	/* S + error message */
-				*(l + msg) = 'S';
-				strcpy(l + msg + 1, emsg);
-
-				mqttpublish(cfg.client, l, strlen(l + msg), l + msg, 0);
-			} else {
-				char *msg = "Can't open file (and not enough space for the error)";
-				mqttpublish(cfg.client, l, strlen(msg), msg, 0);
-			}
-		} else {
-			char *msg = "Can't open file (and not enough space for the error)";
-			mqttpublish(cfg.client, l, strlen(msg), msg, 0);
-		}
+		publishOwError(&s->common, emsg);
 
 #ifdef LUA
 		if(mod_Lua && s->common.failfuncid != LUA_REFNIL){
@@ -81,6 +56,8 @@ static void processProbe( struct section_1wAlarm *s){
 		}
 #endif
 	} else {
+		publishOwRecovery(&s->common);	/* The probe is reachable */
+
 		if(!fgets(l, MAXLINE, f)){
 			publishLog('E', "[%s] : %s -> Unable to read a float value.", s->common.section.uid, s->common.file);
 			SectionError((struct Section *)s, true);

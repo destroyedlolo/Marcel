@@ -19,6 +19,63 @@
 #include <string.h>
 #include <unistd.h>
 #include <assert.h>
+#include <stdio.h>
+
+/**
+ * @brief Raise an alert as a probe is not reachable (shared by FFV and 1WAlarm)
+ *
+ * Topic : "Alert/<section's name>" (handled by mod_alert, like DPD's alerts)
+ * Payload : "S<file> : <error>" (truncated if too long)
+ *
+ * The section's name is used as alert identifier (and not its topic)
+ * as it is a valid title for OSCmd='s %t% (no '/').
+ *
+ * @param s probe's section
+ * @param emsg error message
+ */
+void publishOwError(struct OwCommon *s, const char *emsg){
+	char topic[MAXLINE];
+	if(snprintf(topic, sizeof(topic), "Alert/%s", s->section.uid) >= (int)sizeof(topic)){
+		publishLog('E', "[%s] Name too long : alert not raised", s->section.uid);
+		return;
+	}
+
+	char payload[MAXLINE];
+	int len = snprintf(payload, sizeof(payload), "S%s : %s", s->file, emsg);
+	if(len < 0)
+		return;
+	if(len >= (int)sizeof(payload))	/* truncated */
+		len = sizeof(payload) - 1;
+
+	if(mqttpublish(cfg.client, topic, len, payload, 0) == MQTTCLIENT_SUCCESS)
+		s->alerted = true;
+}
+
+/**
+ * @brief Clear the alert raised by publishOwError() as the probe is reachable again
+ *
+ * Payload doesn't start by 'S' or 's' : for mod_alert, the alert is over.
+ *
+ * @param s probe's section
+ */
+void publishOwRecovery(struct OwCommon *s){
+	if(!s->alerted)
+		return;
+
+	char topic[MAXLINE];
+	if(snprintf(topic, sizeof(topic), "Alert/%s", s->section.uid) >= (int)sizeof(topic))
+		return;
+
+	char payload[MAXLINE];
+	int len = snprintf(payload, sizeof(payload), "Reachable again : %s", s->file);
+	if(len < 0)
+		return;
+	if(len >= (int)sizeof(payload))	/* truncated */
+		len = sizeof(payload) - 1;
+
+	if(mqttpublish(cfg.client, topic, len, payload, 0) == MQTTCLIENT_SUCCESS)
+		s->alerted = false;	/* otherwise, let a chance for the next successful read */
+}
 
 struct module_1wire mod_1wire;
 
@@ -180,6 +237,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		nsection->common.file = NULL;
 		nsection->common.failfunc = NULL;
 		nsection->common.failfuncid = LUA_REFNIL;
+		nsection->common.alerted = false;
 		nsection->offset = 0.0;
 		nsection->safe85 = false;
 
@@ -201,6 +259,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		nsection->common.file = NULL;
 		nsection->common.failfunc = NULL;
 		nsection->common.failfuncid = LUA_REFNIL;
+		nsection->common.alerted = false;
 		nsection->common.section.gend2 = gend2alrm;
 		nsection->initfunc = NULL;
 		nsection->latch = NULL;

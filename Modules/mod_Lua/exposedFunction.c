@@ -70,19 +70,26 @@ static int lmCopyright(lua_State *L){
 	return 1;
 }
 
+	/* Sections' iterator
+	 * The current position is stored in the closure's upvalue : so
+	 * several iterations can run at the same time (nested loops, ...).
+	 * Sections' list doesn't change after the configuration.
+	 */
 static int lm_sinter(lua_State *L){
-	if(mod_Lua->psection){
-		mod_Lua->pushSectionObject(L, mod_Lua->psection);
-		mod_Lua->psection = mod_Lua->psection->next;
+	struct Section *s = (struct Section *)lua_touserdata(L, lua_upvalueindex(1));
 
-		return 1;
-	} else
+	if(!s)	/* End of the list */
 		return 0;
+
+	lua_pushlightuserdata(L, s->next);	/* next position */
+	lua_replace(L, lua_upvalueindex(1));
+
+	mod_Lua->pushSectionObject(L, s);
+	return 1;
 }
 
 static int lmSections(lua_State *L){
-	mod_Lua->psection = sections;
-
+	lua_pushlightuserdata(L, sections);	/* Iterator's starting position (upvalue) */
 	lua_pushcclosure(L, lm_sinter, 1);
 
 	return 1;

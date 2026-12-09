@@ -63,6 +63,7 @@
 #include <dirent.h>
 #include <sys/stat.h>
 #include <signal.h>
+#include <fcntl.h>
 #include <ctype.h>
 
 struct Config cfg;
@@ -107,7 +108,7 @@ static void process_conffile(const char *fch, uint8_t level){
 
 			/* Local configuration */
 		const char *arg;
-		if((arg = striKWcmp(l,"Include="))){
+		if((arg = striKWcmp(line,"Include="))){	/* line : leading spaces removed, variables substituted */
 			if(cfg.verbose)
 				publishLog('C', "\tIncluding directory '%s'", arg);
 
@@ -142,6 +143,7 @@ static void process_conffile(const char *fch, uint8_t level){
 				exit( EXIT_FAILURE );
 			}
 			free(cwd);
+			free(line);	/* arg was pointing in it */
 		} else {
 			/* Ask each module if it knows this configuration */
 			enum RC_readconf rc = REJECTED;
@@ -274,8 +276,22 @@ static void brkcleaning(void){	/* Clean broker stuffs */
 	MQTTClient_destroy(&cfg.client);
 }
 
-static void handleInt(int na){
-	exit(EXIT_SUCCESS);
+	/* Termination signals
+	 *
+	 * exit() is not async-signal-safe : the handler only wakes up the
+	 * main thread through a pipe (write() is safe), which then exits
+	 * normally (so atexit() handlers are called : broker disconnection, ...).
+	 * It works whatever the thread receiving the signal.
+	 * Signals are not blocked (sigwait()) as the signal mask would be
+	 * inherited by OSCmd='s commands.
+	 */
+static int sigpipe[2] = { -1, -1 };
+
+static void handleTerm(int na){
+	int saved = errno;	/* the handler must not change errno */
+	unsigned char c = (unsigned char)na;
+	if(write(sigpipe[1], &c, 1) == -1){}	/* nothing else can be done here */
+	errno = saved;
 }
 
 static void closed2(){
@@ -326,7 +342,7 @@ int main(int ac, char **av){
 		cfg.fd2 = fopen(optarg, "w");
 		if(!cfg.fd2){
 			perror(optarg);
-			exit(EXIT_SUCCESS);
+			exit(EXIT_FAILURE);
 		}
 		atexit(closed2);
 		break;
@@ -533,6 +549,24 @@ int main(int ac, char **av){
 		/* Display / publish copyright */
 	publishLog('W', "%s v%s starting ...", basename(av[0]), MARCEL_VERSION);
 
+		/* Termination signals handling (see handleTerm()).
+		 * Installed here, so the default behaviour (immediate termination)
+		 * applies while starting.
+		 */
+	if(pipe(sigpipe)){
+		perror("pipe()");
+		exit(EXIT_FAILURE);
+	}
+	fcntl(sigpipe[0], F_SETFD, FD_CLOEXEC);	/* not inherited by OSCmd='s commands */
+	fcntl(sigpipe[1], F_SETFD, FD_CLOEXEC);
+	struct sigaction sa;
+	memset(&sa, 0, sizeof(sa));
+	sa.sa_handler = handleTerm;
+	sigemptyset(&sa.sa_mask);
+	sa.sa_flags = SA_RESTART;
+	sigaction(SIGINT, &sa, NULL);
+	sigaction(SIGTERM, &sa, NULL);
+
 	pthread_attr_t thread_attr;
 	int res = pthread_attr_init (&thread_attr);
 	assert(!res);
@@ -552,7 +586,7 @@ int main(int ac, char **av){
 			ThreadedFunctionPtr slave = modules[mid]->getSlaveFunction(sid);
 
 			if(slave){
-				if(pthread_create( &(s->thread), &thread_attr, slave, s) < 0){
+				if(pthread_create( &(s->thread), &thread_attr, slave, s)){	/* returns an error number, not -1 */
 					publishLog('F', "[%s] Can't create a processing thread", s->uid);
 					exit(EXIT_FAILURE);
 				}
@@ -564,9 +598,13 @@ int main(int ac, char **av){
 		}
 	}
 
-	signal(SIGINT, handleInt);
-	pause();
+		/* Wait for SIGINT or SIGTERM */
+	unsigned char sig;
+	ssize_t r;
+	while((r = read(sigpipe[0], &sig, 1)) == -1 && errno == EINTR);
 
+	if(r == 1)
+		publishLog('W', "Signal %d received : exiting", sig);
 	exit(EXIT_SUCCESS);
 }
 

@@ -430,6 +430,8 @@ static bool so_processAcCommand(struct Section *asec, const char *topic, char *p
 
 		} else 
 			publishLog('T', "[%s] Command cancelled due to Lua function", s->device.section.uid);
+
+		return true;	/* We processed the message */
 	}
 
 	return false;	/* Let's try with other sections */

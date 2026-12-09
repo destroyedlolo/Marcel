@@ -31,7 +31,6 @@ struct module_Lua {
 
 	struct lscript *scripts, *last;			/* Script to load */
 
-	struct Section *psection;	/* section iterator */
 
 	/* ***
 	 * Callbacks

@@ -15,6 +15,10 @@
 #include "../Marcel/Module.h"
 #include "../Marcel/Section.h"
 
+#ifndef LUA
+#	define LUA_REFNIL	(-1)	/* as in Section.c : keeps the code buildable without Lua */
+#endif
+
 /* Custom structure to store module's configuration */
 struct module_1wire {
 	struct Module module;
@@ -46,6 +50,8 @@ struct OwCommon {
 	const char *file;		/* File containing the data to read */
 	const char *failfunc;	/* User function to call on data arrival */
 	int failfuncid;			/* Function id in Lua registry */
+
+	bool alerted;			/* An alert has been raised as the probe is not reachable */
 };
 
 /* Float value exposed as a file
@@ -62,6 +68,8 @@ struct section_FFV {
 };
 
 extern void *processFFV(void *);
+extern void publishOwError(struct OwCommon *, const char *emsg);
+extern void publishOwRecovery(struct OwCommon *);
 
 /* Alert driven probe
  *

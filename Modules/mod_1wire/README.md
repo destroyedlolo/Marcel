@@ -58,6 +58,13 @@ An error condition is associated with each section, individually. It is raised i
 
 The error condition is cleared as soon as a successful attempt to read the probe.
 
+When the probe's file can't be opened, an alert is also raised through **mod_alert**'s
+`Alert/#` topic, using the section's name as identifier (as for *mod_dpd*) :
+- topic : `Alert/<section's name>`
+- payload : `S<file> : <error>`
+
+It is cleared (payload `Reachable again : <file>`) as soon as the file can be opened again.
+
 Error condition is exposed to Lua by the **FFV:inError()** and **1WAlarm:inError()** methods.
 
 ## Lua interface

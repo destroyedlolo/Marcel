@@ -229,6 +229,11 @@ static void *handleNotification(void *amod){
 						if(event->mask & IN_UNMOUNT)
 							amsg = stradd( amsg, ",UNMOUNT", true);
 
+						if(!amsg){	/* No known flag */
+							amsg = strdup("");
+							assert(amsg);
+						}
+
 						bool publish = true;
 
 #ifdef LUA
@@ -251,15 +256,19 @@ static void *handleNotification(void *amod){
 #endif
 
 						if(publish){
-							size_t sz = event->len + strlen(amsg) + 2;
+								/* event->len is the size of the name's buffer (padded with '\0'),
+								 * not the name's length : publish only the string
+								 */
+							const char *name = event->len ? event->name : "";
+							size_t sz = strlen(name) + strlen(amsg) + 1;	/* + ':' */
 							char msg[sz+1];
-							sprintf(msg, "%s:%s", event->len ? event->name : "", amsg);
-							free(amsg);
+							sprintf(msg, "%s:%s", name, amsg);
 
 							publishLog('T', "[%s] -> %s", s->section.uid, msg);
 							mqttpublish(cfg.client, s->section.topic, sz, msg, s->section.retained);
 						} else
 							publishLog('T', "[%s] UserFunction requested not to publish", s->section.uid);
+						free(amsg);	/* in both cases */
 					}
 				}
 			}

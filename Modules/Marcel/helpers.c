@@ -230,7 +230,11 @@ void publishLog( char l, const char *msg, ...){
 		va_end(args);
 	}
 
-	if(cfg.client && MQTTClient_isConnected(cfg.client)){
+		/* Avoid publishLog() -> mqttpublish() -> (error) publishLog() -> ... loop */
+	static _Thread_local bool publishing = false;
+
+	if(!publishing && cfg.client && MQTTClient_isConnected(cfg.client)){
+		publishing = true;
 		va_start(args, msg);
 
 		char *sub;
@@ -262,6 +266,7 @@ void publishLog( char l, const char *msg, ...){
 		mqttpublish( cfg.client, ttopic, strlen(tmsg), tmsg, 0);
 
 		va_end(args);
+		publishing = false;
 	}
 }
 
