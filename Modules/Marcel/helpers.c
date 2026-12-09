@@ -104,28 +104,35 @@ char *stradd(char *p, const char *s, bool addspace){
 /**
  * @brief read a line from a file descriptor
  *
+ * The result is always '\0' terminated (even in case of error) and
+ * never exceeds sz bytes including this '\0' : a longer line is truncated
+ * and its remaining is skipped (so the next call reads the next line).
+ *
  * @param fd file descriptor to read
  * @param l buffer to store the result
- * @param sz max size of the result
+ * @param sz size of the buffer
  * @return size read, -1 if error or EoF
  */
-size_t socketreadline( int fd, char *l, size_t sz){
-	int s=0;
+ssize_t socketreadline( int fd, char *l, size_t sz){
+	ssize_t s=0;
 	char *p = l, c;
 
-	for( ; p-l< sz; ){
-		int r = read( fd, &c, 1);
+	if(!sz)
+		return -1;
+	*l = '\0';
 
-		if(r == -1)
-			return -1;
-		else if(!r){	/* EOF */
+	for(;;){
+		ssize_t r = read( fd, &c, 1);
+
+		if(r <= 0){	/* error or EOF */
+			*p = '\0';
 			return -1;
 		} else if(c == '\n')
 			break;
-		else {
+		else if((size_t)(p - l) < sz - 1){	/* Keep room for the final '\0' */
 			*p++ = c;
 			s++;
-		}
+		}	/* otherwise, the line is too long : skip the remaining */
 	}
 	*p = '\0';
 

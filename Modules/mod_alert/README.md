@@ -23,6 +23,9 @@ Example :
 
 ### Other
 
+* **DontVerifySSL** : the REST server's SSL certificate is not verified (as for *mod_TaHoma*).<br>
+By default, it is verified : use this option only for a server with a self-signed certificate,
+as it allows a "man in the middle" to catch the URL, and so the API key it may contain.
 * **Disabled** : This section starts disabled (see *mod_OnOff*)
 * **DoNotSimulate** disables this section when running in simulation mode.
 

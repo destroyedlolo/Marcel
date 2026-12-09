@@ -173,7 +173,7 @@ void *processFFV(void *actx){
 				break;
 
 			struct timespec ts;
-			if(first && mod_1wire.randomize){
+			if(first && mod_1wire.randomize && s->common.section.sample >= 2){	/* below 2s, no random delay (would be a division by 0) */
 				ts.tv_sec = (time_t)(rand() % ((int)s->common.section.sample/2));
 				ts.tv_nsec = 0;
 

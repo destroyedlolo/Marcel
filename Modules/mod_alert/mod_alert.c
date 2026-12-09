@@ -65,6 +65,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		nsection->section.topic = "Notification/#";
 		nsection->actions.url = NULL;
 		nsection->actions.cmd = NULL;
+		nsection->actions.unsafe = false;
 		nsection->section.postconfInit = notif_postconfInit;
 		nsection->section.processMsg = notif_unnamednotification_processMQTT;
 
@@ -95,6 +96,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		nnamed->next = mod_alert.nnotif;
 		nnamed->actions.url = NULL;
 		nnamed->actions.cmd = NULL;
+		nnamed->actions.unsafe = false;
 		nnamed->name = *arg;
 		nnamed->disabled = false;
 		nnamed->dontSimulate = false;
@@ -123,6 +125,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 			/* Module's own fields */
 		nsection->actions.url = NULL;
 		nsection->actions.cmd = NULL;
+		nsection->actions.unsafe = false;
 
 		if(cfg.verbose)	/* Be verbose if requested */
 			publishLog('C', "\tEntering $alert section (%04x)", nsection->section.id);
@@ -146,6 +149,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 			/* Module's own fields */
 		nsection->actions.url = NULL;
 		nsection->actions.cmd = NULL;
+		nsection->actions.unsafe = false;
 
 		if(cfg.verbose)	/* Be verbose if requested */
 			publishLog('C', "\tEntering RaiseAlert '%s' section (%04x)", nsection->section.uid ,nsection->section.id);
@@ -169,6 +173,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 			/* Module's own fields */
 		nsection->actions.url = NULL;
 		nsection->actions.cmd = NULL;
+		nsection->actions.unsafe = false;
 
 		if(cfg.verbose)	/* Be verbose if requested */
 			publishLog('C', "\tEntering CorrectAlert '%s' section (%04x)", nsection->section.uid ,nsection->section.id);
@@ -176,14 +181,21 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		mod_alert.current = NULL;	/* not anymore in a named */
 		*section = (struct Section *)nsection;
 		return ACCEPTED;
-	} else if(*section || mod_alert.current){
+	} else if((!*section && mod_alert.current) || (*section && ((*section)->id & 0xff) == mid)){
+			/* Only our own sections or named notifications : the same keyword
+			 * may be used by another module (i.e. DontVerifySSL by mod_TaHoma).
+			 * As mod_alert.current is not reset when another module's section
+			 * starts, a named notification is only considered outside sections.
+			 */
+		struct namednotification *named = *section ? NULL : mod_alert.current;
+
 		if((arg = striKWcmp(l,"RESTUrl="))){
-			if(mod_alert.current){	/* Named notification */
-				mod_alert.current->actions.url = strdup(arg);
-				assert( mod_alert.current->actions.url );
+			if(named){	/* Named notification */
+				named->actions.url = strdup(arg);
+				assert( named->actions.url );
 
 				if(cfg.verbose)
-					publishLog('C', "\t\tRESTUrl : '%s'", mod_alert.current->actions.url);
+					publishLog('C', "\t\tRESTUrl : '%s'", named->actions.url);
 
 				return ACCEPTED;
 			} else {	/* Unamed notification or alert */
@@ -197,12 +209,12 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 				return ACCEPTED;
 			}
 		} else	if((arg = striKWcmp(l,"OSCmd="))){
-			if(mod_alert.current){	/* Named notification */
-				mod_alert.current->actions.cmd = strdup(arg);
-				assert( mod_alert.current->actions.cmd );
+			if(named){	/* Named notification */
+				named->actions.cmd = strdup(arg);
+				assert( named->actions.cmd );
 
 				if(cfg.verbose)
-					publishLog('C', "\t\tOSCmd : '%s'", mod_alert.current->actions.cmd);
+					publishLog('C', "\t\tOSCmd : '%s'", named->actions.cmd);
 
 				return ACCEPTED;
 			} else {	/* Unamed notification or alert */
@@ -215,21 +227,33 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 
 				return ACCEPTED;
 			}
-		} else if(!strcmp(l,"Disabled") && mod_alert.current){
+		} else if(!strcmp(l,"DontVerifySSL")){
+			if(named)	/* Named notification */
+				named->actions.unsafe = true;
+			else {	/* Unamed notification or alert */
+				acceptSectionDirective(*section, "DontVerifySSL");
+				((struct section_unnamednotification *)(*section))->actions.unsafe = true;
+			}
+
+			if(cfg.verbose)
+				publishLog('C', "\t\tDon't check REST server's SSL certificate (unsafe mode)");
+
+			return ACCEPTED;
+		} else if(!strcmp(l,"Disabled") && named){
 				/* Needed as alerts/notifications are stored alone and not
 				 * considered as sections.
 				 */
-			mod_alert.current->disabled = true;
+			named->disabled = true;
 
 			if(cfg.verbose)
 				publishLog('C', "\t\tDisabled");
 
 			return ACCEPTED;
-		} else if(!strcmp(l,"DoNotSimulate") && mod_alert.current){
+		} else if(!strcmp(l,"DoNotSimulate") && named){
 				/* Needed as alerts/notifications are stored alone and not
 				 * considered as sections.
 				 */
-			mod_alert.current->dontSimulate = true;
+			named->dontSimulate = true;
 
 			if(cfg.verbose)
 				publishLog('C', "\t\tDisabled if in simulation mode");
@@ -246,6 +270,8 @@ static bool acceptSDirective( uint8_t sec_id, const char *directive ){
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "OSCmd=") )
 			return true;	/* Accepted */
+		else if( !strcmp(directive, "DontVerifySSL") )
+			return true;	/* Accepted */
 		else if( !strcmp(directive, "Disabled") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "DoNotSimulate") )
@@ -254,6 +280,8 @@ static bool acceptSDirective( uint8_t sec_id, const char *directive ){
 		if( !strcmp(directive, "RESTUrl=") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "OSCmd=") )
+			return true;	/* Accepted */
+		else if( !strcmp(directive, "DontVerifySSL") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "Disabled") )
 			return true;	/* Accepted */
@@ -329,7 +357,7 @@ static int amRiseAlert(lua_State *L){
 		if(RiseAlert(id, msg, s->section.quiet)){
 			execOSCmd(s->actions.cmd, id, msg);
 			if(type == SA_RAISE)
-				execRest(s->actions.url, id, msg);
+				execRest(s->actions.url, s->actions.unsafe, id, msg);
 		}
 	} else if(cfg.debug)
 		publishLog('T', "Alert ignored : [%s] is disabled", sname);
@@ -351,7 +379,7 @@ static int amRiseAlertREST(lua_State *L){
 		const char *msg = luaL_checkstring(L, 2);
 		if(RiseAlert(id, msg, s->section.quiet)){
 			execOSCmd(s->actions.cmd, id, msg);
-			execRest(s->actions.url, id, msg);
+			execRest(s->actions.url, s->actions.unsafe, id, msg);
 		}
 	} else if(cfg.debug)
 		publishLog('T', "Alert ignored : $alert is disabled");
@@ -390,7 +418,7 @@ static int amClearAlert(lua_State *L){
 		const char *msg = lua_tostring(L, 2);
 		if(AlertIsOver(id, msg, s->section.quiet)){
 			execOSCmd(s->actions.cmd, id, msg);
-			execRest(s->actions.url, id, msg);
+			execRest(s->actions.url, s->actions.unsafe, id, msg);
 		}
 	} else if(cfg.debug)
 		publishLog('T', "Alert ignored : $alert is disabled");
@@ -436,7 +464,7 @@ static int amSendNotificationREST(lua_State *L){
 		const char *id = luaL_checkstring(L, 1);
 		const char *msg = luaL_checkstring(L, 2);
 		execOSCmd(s->actions.cmd, id, msg);
-		execRest(s->actions.url, id, msg);
+		execRest(s->actions.url, s->actions.unsafe, id, msg);
 	} else if(cfg.debug)
 		publishLog('T', "Notification not sent : $unnamedNotification is disabled");
 	

@@ -25,6 +25,7 @@
 #define MARCEL_H
 
 #include <stdbool.h>
+#include <sys/types.h>	/* ssize_t */
 #include <time.h>
 #include <MQTTClient.h> /* PAHO library needed */
 
@@ -99,7 +100,7 @@ extern const char *striKWcmp( const char *s, const char *kw );
 extern char *removeLF(char *s);
 extern int chksum(const char *s);
 extern char *stradd(char *p, const char *s, bool addspace);
-extern size_t socketreadline( int fd, char *l, size_t sz);
+extern ssize_t socketreadline( int fd, char *l, size_t sz);
 extern void waitNextTick(struct timespec *next, double period);
 
 #endif

@@ -244,10 +244,13 @@ void start1WAlarm( uint8_t mid ){
 
 	/* Launch reading thread */
 	pthread_attr_t thread_attr;
-	assert(!pthread_attr_init (&thread_attr));
-	assert(!pthread_attr_setdetachstate (&thread_attr, PTHREAD_CREATE_DETACHED));
+		/* Not in assert() : it would disappear if compiled with NDEBUG */
+	if(pthread_attr_init (&thread_attr) || pthread_attr_setdetachstate (&thread_attr, PTHREAD_CREATE_DETACHED)){
+		publishLog('F', "Can't initialise 1-wire alert reader thread's attributes");
+		exit(EXIT_FAILURE);
+	}
 
-	if(pthread_create( &(mod_1wire->thread), &thread_attr, scanAlertDir, mod_1wire) < 0){
+	if(pthread_create( &(mod_1wire->thread), &thread_attr, scanAlertDir, mod_1wire)){	/* returns an error number, not -1 */
 		publishLog('F', "Can't create 1-wire alert reader thread");
 		exit(EXIT_FAILURE);
 	}

@@ -24,6 +24,7 @@ extern struct module_alert mod_alert;
 struct actions {
 	char *url;
 	char *cmd;
+	bool unsafe;	/* Don't verify REST server's SSL certificate */
 };
 
 struct section_unnamednotification {
@@ -126,5 +127,5 @@ extern bool salrt_correctalert_processMQTT(struct Section *, const char *, char 
 	 * Actions
 	 * **/
 extern void execOSCmd(const char *, const char *, const char *);
-extern void execRest(const char *, const char *, const char *);
+extern void execRest(const char *, bool, const char *, const char *);
 #endif

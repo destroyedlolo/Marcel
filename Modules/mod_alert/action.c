@@ -57,7 +57,13 @@ void execOSCmd(const char *cmd, const char *id, const char *msg){
 	pclose(f);
 }
 
-void execRest(const char *url, const char *title, const char *msg){
+/**
+ * @brief Call a REST web service
+ *
+ * @param url URL (%t% and %m% are replaced by the title and the message)
+ * @param unsafe if true, the server's SSL certificate is not verified (DontVerifySSL)
+ */
+void execRest(const char *url, bool unsafe, const char *title, const char *msg){
 	if(!url)
 		return;
 
@@ -120,7 +126,10 @@ void execRest(const char *url, const char *title, const char *msg){
 
 		curl_easy_setopt(curl, CURLOPT_WRITEDATA, fnull);	/* avoid curl response to be outputted on STDOUT */
 		curl_easy_setopt(curl, CURLOPT_URL, aurl);
-		curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
+		if(unsafe){	/* DontVerifySSL : certificate not verified */
+			curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
+			curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
+		}	/* otherwise, curl's default : verified */
 
 		if((res = curl_easy_perform(curl)) != CURLE_OK)
 			publishLog('E', "Sending SMS : %s", curl_easy_strerror(res));
