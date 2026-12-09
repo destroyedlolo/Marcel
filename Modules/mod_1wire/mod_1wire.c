@@ -88,7 +88,7 @@ static void gend2FFV(struct Section *sec){
 	genGeneralD2(sec);
 	fputs("}\n", cfg.fd2);
 
-	fprintf(cfg.fd2, "\"%s\" { class: topic }\n", s->common.section.topic);
+	fprintf(cfg.fd2, "\"%s\" { class: Topic }\n", s->common.section.topic);
 	fprintf(cfg.fd2, "\"%s\" -> \"%s\" { class: lpublish }\n", getFqID(sec), s->common.section.topic);
 
 	fputs("\n", cfg.fd2);
@@ -98,7 +98,7 @@ static void gend2alrm(struct Section *sec){
 	struct section_1wAlarm *s = (struct section_1wAlarm *)sec;
 
 	fprintf(cfg.fd2, "%s.class : 1WAlarm\n", s->common.section.uid);
-	fprintf(cfg.fd2, "\"%s\" { class: topic }\n", s->common.section.topic);
+	fprintf(cfg.fd2, "\"%s\" { class: Topic }\n", s->common.section.topic);
 	fprintf(cfg.fd2, "%s -> \"%s\" { class: lpublish }\n", s->common.section.uid, s->common.section.topic);
 }
 

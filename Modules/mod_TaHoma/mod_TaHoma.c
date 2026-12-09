@@ -49,7 +49,7 @@ static void gend2(struct Section *sec){
 			"}\n",
 		cfg.fd2);
 
-		fprintf(cfg.fd2, "\"%s\" { class: topic }\n", e->topic);
+		fprintf(cfg.fd2, "\"%s\" { class: Topic }\n", e->topic);
 		fprintf(cfg.fd2, "%s -> \"%p_%s\" \n", getFqID(sec), sec, e->uid);
 		fprintf(cfg.fd2, "\"%p_%s\" -> \"%s\" { class: lpublish }\n", sec, e->uid, e->topic);
 	}
@@ -74,7 +74,7 @@ static void gend2Probe(struct Section *sec){
 
 	for(struct State_definition *st = s->States; st; st = st->next){
 		fprintf(cfg.fd2, "\"%s\".\"%s\" { class : State }\n", getFqID(sec), st->state);
-		fprintf(cfg.fd2, "\"%s\" { class: topic }\n", st->topic);
+		fprintf(cfg.fd2, "\"%s\" { class: Topic }\n", st->topic);
 //		fprintf(cfg.fd2, "%s -> \"%s\" \n", getFqID(sec), st->state);
 		fprintf(cfg.fd2, "\"%s\".\"%s\" -> \"%s\" { class: lpublish }\n", getFqID(sec), st->state, st->topic);
 	}

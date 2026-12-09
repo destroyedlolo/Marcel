@@ -216,7 +216,7 @@ echo >> Makefile
 
 echo "# Clean previous builds sequels" >> Makefile
 echo "clean:" >> Makefile
-echo -e "\trm -f *.so" >> Makefile
+echo -e "\trm -f *.so Marcel" >> Makefile
 echo -e "\trm -f Modules/*/*.o" >> Makefile
 
 echo >> Makefile

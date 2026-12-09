@@ -9,6 +9,7 @@
  */
 
 #include "mod_owm.h"
+#include "../Marcel/MQTT_tools.h"
 #include "../Marcel/CURL_helpers.h"
 #ifdef LUA
 #	include "../mod_Lua/mod_Lua.h"
@@ -18,8 +19,28 @@
 #include <string.h>
 #include <unistd.h>
 #include <assert.h>
+#include <stdarg.h>
 
 struct module_owm mod_owm;
+
+void owmPublish(const char *uid, char *l, int lm, const char *vfmt, ...){
+	if(lm < 2 || lm >= MAXLINE){	/* snprintf() of the topic failed or was truncated */
+		publishLog('E', "[%s] Topic too long : not published", uid);
+		return;
+	}
+
+	va_list ap;
+	va_start(ap, vfmt);
+	int n = vsnprintf(l+lm, MAXLINE-lm, vfmt, ap);
+	va_end(ap);
+
+	if(n < 0 || n >= MAXLINE-lm){
+		publishLog('E', "[%s] Value too long for '%s' : not published", uid, l);
+		return;
+	}
+
+	mqttpublish(cfg.client, l, n, l+lm, 1);
+}
 
 static int publishCustomFiguresOWM(struct Section *asection){
 	(void)asection;	/* unused without Lua */
