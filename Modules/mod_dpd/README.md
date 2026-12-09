@@ -29,7 +29,7 @@ At least one of `Timeout=` and `Func=` must be present; otherwise, the section i
 
 #### Lua function return
 
-1. `true` if the value is accepted and the watchdog is reset. `false`, value rejected.
+1. `true` if the value is accepted and the watchdog is reset. `false` or nothing : value rejected.
 
 ### Lua specific method
 

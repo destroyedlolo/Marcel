@@ -113,9 +113,9 @@ bool RTSCmd_processMQTT(struct Section *asec, const char *topic, char *msg){
 	}
 
 #ifdef LUA
-		/* Acceptance function :
-		 * 	true or nothing : the command is sent
-		 * 	false : the command is cancelled
+		/* Acceptance function (same rule as other modules) :
+		 * 	true : the command is sent
+		 * 	false or nothing : the command is cancelled
 		 * In case of error in the function, the command is sent anyway.
 		 */
 	if(mod_Lua && s->section.funcid != LUA_REFNIL){
@@ -130,8 +130,7 @@ bool RTSCmd_processMQTT(struct Section *asec, const char *topic, char *msg){
 			publishLog('E', "[%s] RTSCmd : %s", s->section.uid, mod_Lua->getStringFromStack(-1));
 			mod_Lua->pop(1);	/* pop error message from the stack */
 		} else {
-			if(lua_isboolean(mod_Lua->L, -1))	/* nil (nothing returned) means accepted */
-				accepted = lua_toboolean(mod_Lua->L, -1);
+			accepted = mod_Lua->getBooleanFromStack(-1);	/* nil (nothing returned) means rejected */
 			mod_Lua->pop(1);	/* Pop return code */
 		}
 		mod_Lua->unlockState("RTSCmd");

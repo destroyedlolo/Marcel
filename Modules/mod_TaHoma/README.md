@@ -185,9 +185,11 @@ Arguments :
 
 Return :
 
-	* `true` or nothing : value used as command argument
- 	* `false` reject the request, no command sent
+	* `true` : the command is sent, with the payload as argument
+ 	* `false` or nothing : the request is rejected, no command sent
 <!--  	* *string* send the command with *string* as argument  -->
+
+	In case of error in the function, the command is sent anyway.
 
 > [!NOTE]
 > As the time of writing, the TaHoma accepts and ignore unexpected argument. This may changes and Lua function will be used to
@@ -222,8 +224,8 @@ Arguments :
 
 Return :
 
-	* `true` or nothing : value used as command argument
- 	* `false` reject the request, no command sent
+	* `true` : the value is published
+ 	* `false` or nothing : the value is not published
 <!--  	* *string* send the command with *string* as argument  -->
 # Usage
 

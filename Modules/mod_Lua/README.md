@@ -17,6 +17,23 @@ Add Lua's plugins to Marcel, allowing user functions
 > * callback functions are launched in the same Lua's state. Consequently, all objects are available to others but functions **have** to be as fast as possible (as they will block other one until completion)
 > * scripts are fully executed : it's a convenient way to do some initialisation
 
+### Acceptance functions
+
+Many sections accept a **Func=** user function deciding if a value is published, a command sent, ...<br>
+In all modules, the rule is the same :
+* `true` : accepted
+* `false` **or nothing** : rejected
+
+So a function like
+```lua
+function MyFilter(section, topic, value)
+	if tonumber(value) < 50 then
+		return true
+	end
+end
+```
+rejects values greater or equal to 50 : nothing is returned in this case.
+
 # Exposed objects to Lua's side
 
 **Marcel** exposes some objects to user's scripts.<br>

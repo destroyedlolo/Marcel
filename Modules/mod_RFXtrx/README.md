@@ -53,8 +53,10 @@ Arguments :
 	* received command
 
 	Returns :
-	* `true` or nothing : the command is sent
-	* `false` : the command is cancelled
+	* `true` : the command is sent
+	* `false` or nothing : the command is cancelled
+
+	In case of error in the function, the command is sent anyway.
 * **Disabled** start this section disabled
 * **DoNotSimulate** disables this section when running in simulation mode
 * **desc=**, **ecom=**, **group=** D2 documentation
