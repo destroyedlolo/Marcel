@@ -430,7 +430,7 @@ int main(int ac, char **av){
 
 	int err;
 	if((err = MQTTClient_create( &cfg.client, cfg.Broker, cfg.ClientID, MQTTCLIENT_PERSISTENCE_NONE, NULL)) != MQTTCLIENT_SUCCESS){
-		publishLog('F', "Failed to create client : %d", cfg.Broker, err);
+		publishLog('F', "[%s] Failed to create client : %d", cfg.Broker, err);
 		exit(EXIT_FAILURE);
 	}
 

@@ -42,7 +42,7 @@ static int lmLog(lua_State *L){
 	const char *sev = luaL_checkstring(L, 1);
 	const char *msg = luaL_checkstring(L, 2);
 
-	publishLog( *sev, msg );
+	publishLog( *sev, "%s", msg );	/* msg is NOT a format : it may contain user's data */
 
 	return 0;
 }

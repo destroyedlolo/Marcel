@@ -81,7 +81,16 @@ extern struct module_Lua *mod_Lua;
 extern void *mod_Lua;
 #endif
 
-extern void publishLog( char l, const char *msg, ...);
+	/* Let the compiler check publishLog()'s arguments as printf()'s ones
+	 * (catches format strings coming from outside, like Lua's Log())
+	 */
+#if defined(__GNUC__) || defined(__clang__)
+#	define PRINTF_LIKE(fmt, args) __attribute__((format(printf, fmt, args)))
+#else
+#	define PRINTF_LIKE(fmt, args)
+#endif
+
+extern void publishLog( char l, const char *msg, ...) PRINTF_LIKE(2, 3);
 extern bool isValidName(const char *name);
 extern const char *striKWcmp( const char *s, const char *kw );
 extern char *removeLF(char *s);

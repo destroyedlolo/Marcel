@@ -134,9 +134,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 				}
 			}
 			if(cfg.verbose){
-				char msg[strlen(amsg) + 8];
-				sprintf(msg, "\t\tFor : %s", amsg);
-				publishLog('C', msg);
+				publishLog('C', "\t\tFor : %s", amsg);
 			}
 			free(amsg);
 			return ACCEPTED;

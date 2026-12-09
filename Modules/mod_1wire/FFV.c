@@ -181,7 +181,7 @@ void *processFFV(void *actx){
 				ts.tv_nsec = 0;
 
 				if(cfg.debug)
-					publishLog('I', "[%s] Delayed by %d seconds", s->common.section.uid, ts.tv_sec);
+					publishLog('I', "[%s] Delayed by %ld seconds", s->common.section.uid, (long)ts.tv_sec);
 
 				nanosleep( &ts, NULL );
 			}
