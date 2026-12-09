@@ -46,6 +46,8 @@ extern struct Config {
 		/* MQTT related */
 	const char *Broker;		/* Broker's URL */
 	const char *ClientID;	/* Marcel client id : must be unique among a broker clients */
+	const char *User;		/* Broker's authentication (NULL if anonymous) */
+	const char *Password;
 	MQTTClient client;
 
 	const char *hostname;	/* Force hostname */

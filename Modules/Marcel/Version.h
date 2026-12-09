@@ -59,12 +59,14 @@
  * 15/07/2026	- LF - v8.13 - Command TaHoma devices
  * 09/09/2026	- LF - v8.14 - Add expect_value
  * 14/10/2026	- LF - v8.15 - Add Lua Support for mod_TaHoma
+ *		 	----------
+ * 09/12/2026	- LF - V9.00 - Large security and design improvement
  */
 
 #ifndef MARCEL_VERSION_H
 #define MARCEL_VERSION_H
 
-#define MARCEL_VERSION "8.1503"	/* Need to stay numerique as exposed to Lua 
+#define MARCEL_VERSION "9.0000"	/* Need to stay numerique as exposed to Lua 
 							 * VV.SSMM :
 							 * 	VV - Version
 							 * 	SS - SubVersion

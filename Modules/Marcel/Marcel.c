@@ -421,6 +421,13 @@ int main(int ac, char **av){
 	MQTTClient_connectOptions conn_opts = MQTTClient_connectOptions_initializer;
 	conn_opts.reliable = 0;
 
+	if(cfg.Password && !cfg.User){
+		publishLog('F', "Password= is set but User= is missing");
+		exit(EXIT_FAILURE);
+	}
+	conn_opts.username = cfg.User;		/* NULL : anonymous connection */
+	conn_opts.password = cfg.Password;
+
 	int err;
 	if((err = MQTTClient_create( &cfg.client, cfg.Broker, cfg.ClientID, MQTTCLIENT_PERSISTENCE_NONE, NULL)) != MQTTCLIENT_SUCCESS){
 		publishLog('F', "Failed to create client : %d", cfg.Broker, err);

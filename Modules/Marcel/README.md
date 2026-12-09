@@ -13,6 +13,16 @@ If not set, a random identifier based on the host name and the process ID is use
 Example : 
 `Broker=tcp://localhost:1883`
 
+* **User=** User name to authenticate against the broker.<br>
+If not set, the connection is anonymous.
+
+* **Password=** Password associated to **User=**.
+> [!WARNING]
+> Without TLS, it travels in clear text on the network : it protects
+> against unwanted publishers, not against sniffing.<br>
+> As it is stored in clear in the configuration, restrict access to the file :
+> `chmod 600` and owned by the user running Marcel.
+
 * **LoadModule=** Load a module.<br>
 Example : loading Lua module.<br>
 `LoadModule=mod_Lua.so`
@@ -25,6 +35,14 @@ It's an optimization option : Marcel will scan subscriptions from
 the end of the configuration and will stop as soon as it found a section doesn't need an MQTT subscription.
 
 * **Simulation** Run in simulation mode
+
+> [!NOTE]
+> to enable authentification is Mosquitto, use the following configuration<br>
+> ```
+> allow_anonymous false
+> password_file /etc/mosquitto/passwd
+> acl_file /etc/mosquitto/acl
+> ```
 
 ### Directive understood by almost all configuration files
 

@@ -66,6 +66,28 @@ static enum RC_readconf mc_readconf(uint8_t mid, const char *l, struct Section *
 		if(cfg.verbose)
 			publishLog('C', "\tBroker : '%s'", cfg.Broker);
 		return ACCEPTED;
+	} else if((arg = striKWcmp(l,"User="))){
+		if(*section){
+			publishLog('F', "User= can't be part of a section");
+			exit(EXIT_FAILURE);
+		}
+
+		cfg.User = strdup( arg );
+		assert( cfg.User );
+		if(cfg.verbose)
+			publishLog('C', "\tBroker's user : '%s'", cfg.User);
+		return ACCEPTED;
+	} else if((arg = striKWcmp(l,"Password="))){
+		if(*section){
+			publishLog('F', "Password= can't be part of a section");
+			exit(EXIT_FAILURE);
+		}
+
+		cfg.Password = strdup( arg );
+		assert( cfg.Password );
+		if(cfg.verbose)
+			publishLog('C', "\tBroker's password : ********");	/* never displayed */
+		return ACCEPTED;
 	} else if(!strcmp(l,"Simulation")){
 		cfg.simulate = true;
 		if(cfg.verbose)
@@ -252,6 +274,8 @@ void init_module_core(){
 	cfg.ClientID = strdup(t);
 	assert(cfg.ClientID);
 	cfg.Broker = "tcp://localhost:1883";
+	cfg.User = NULL;
+	cfg.Password = NULL;
 	cfg.client = NULL;
 
 		/* init vslookup */
