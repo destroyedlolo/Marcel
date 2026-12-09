@@ -487,12 +487,42 @@ static int amSendNamedNotification(lua_State *L){
 }
 
 static int amListAlert(lua_State *L){
-	int n=0;
+		/* Names are copied while holding the lock, then pushed once it is
+		 * released : a Lua error (i.e. no memory) can't leave the lock held.
+		 */
+	pthread_mutex_lock(&mod_alert.alerts_lock);
 
-	for(struct alert *an = (struct alert *)mod_alert.alerts.first; an; an = (struct alert *)an->node.next){
-		lua_pushstring(L, an->alert);
+	int n=0;
+	for(struct alert *an = (struct alert *)mod_alert.alerts.first; an; an = (struct alert *)an->node.next)
 		n++;
+
+	char **names = n ? malloc(n * sizeof(char *)) : NULL;
+	if(n && !names){
+		pthread_mutex_unlock(&mod_alert.alerts_lock);
+		return luaL_error(L, "ListAlert() : no memory");
 	}
+
+	int i=0;
+	for(struct alert *an = (struct alert *)mod_alert.alerts.first; an; an = (struct alert *)an->node.next)
+		names[i++] = strdup(an->alert);	/* NULL in case of error : skipped bellow */
+
+	pthread_mutex_unlock(&mod_alert.alerts_lock);
+
+	int pushed = 0;
+	if(lua_checkstack(L, n)){	/* One result per alert : the stack has to be large enough */
+		for(i=0; i<n; i++)
+			if(names[i]){
+				lua_pushstring(L, names[i]);
+				pushed++;
+			}
+	}
+
+	for(i=0; i<n; i++)
+		free(names[i]);
+	free(names);
+
+	if(pushed != n)
+		return luaL_error(L, "ListAlert() : not enough memory for %d alerts", n);
 
 	return n;
 }
@@ -598,6 +628,7 @@ void InitModule( void ){
 	mod_alert.current = NULL;
 
 	DLListInit(&mod_alert.alerts);
+	pthread_mutex_init(&mod_alert.alerts_lock, NULL);
 
 	mod_alert.countertopic = NULL;
 	mod_alert.considerInternalErrors = false;

@@ -18,7 +18,15 @@
 
 
 /**
- * @brief Check if a name only contains [A-Za-z0-9_.-]
+ * @brief Check if a name only contains [A-Za-z0-9_.-] and single spaces
+ *
+ * Words are separated by a single space. To stay harmless when used
+ * in a shell command (%t% of OSCmd=) :
+ * - no leading, trailing or double space
+ * - no word starting by '-' (would be taken as an option)
+ * - shell's special characters are not allowed
+ * Even so, a name with spaces has to be quoted in a shell command
+ * (otherwise, it is split in several arguments).
  *
  * Character classes are tested explicitly (no isalnum()) so that the
  * result doesn't depend on the locale.
@@ -30,10 +38,16 @@ bool isValidName(const char *name){
 	if(!name || !*name)
 		return false;
 
-	if(*name == '-')
+	if(*name == '-' || *name == ' ')
 		return false;
 
 	for(const char *p = name; *p; p++){
+		if(*p == ' '){
+			if(p[1] == ' ' || p[1] == '\0' || p[1] == '-')	/* double, trailing or option-like word */
+				return false;
+			continue;
+		}
+
 		if(!(
 			(*p >= 'A' && *p <= 'Z') ||
 			(*p >= 'a' && *p <= 'z') ||

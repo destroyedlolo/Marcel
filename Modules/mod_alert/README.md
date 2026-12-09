@@ -18,6 +18,14 @@ In each command line, the following replacement is done :
 * `%t%` is replaced by the title
 * `%m%` is replaced by the message
 
+> [!IMPORTANT]
+> For security reasons, `OSCmd=` is not executed if the title contains other characters than
+> letters, digits, `_`, `.`, `-` and single spaces (and no word may start with `-`).
+>
+> As the title may contain spaces (i.e. a section named `Marcel info`), `%t%` must be enclosed
+> in single quotes in `OSCmd=`, otherwise the shell splits it in several arguments :  
+> `OSCmd=mail -s 'Alert : %t%' me@example.com`
+
 Example :
 `RESTUrl=https://wirepusher.com/send?id=YoUrAPIKeY&title=Test:%t%&message=%m%&type=Test`
 

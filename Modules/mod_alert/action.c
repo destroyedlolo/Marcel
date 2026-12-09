@@ -22,7 +22,7 @@ void execOSCmd(const char *cmd, const char *id, const char *msg){
 		return;
 
 	if(strstr(cmd, "%t%") && !isValidName(id)){
-		publishLog('E', "OSCmd : invalid title \"%s\" (allowed : [A-Za-z0-9_.-])", id);
+		publishLog('E', "OSCmd : invalid title \"%s\" (allowed : [A-Za-z0-9_.-] and single spaces, no word starting by '-')", id);
 		return;
 	}
 

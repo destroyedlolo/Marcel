@@ -154,7 +154,7 @@ void initSection( struct Section *section, uint8_t module_id, uint8_t section_id
 	assert( name );	/* as most of the time allocated by a strdup() */
 
 	if(!isValidName(*name == '$' ? name+1 : name)){
-		publishLog('F', "Invalid section name '%s' (allowed : [A-Za-z0-9_.-])", name);
+		publishLog('F', "Invalid section name '%s' (allowed : [A-Za-z0-9_.-] and single spaces, no word starting by '-')", name);
 		exit(EXIT_FAILURE);
 	}
 

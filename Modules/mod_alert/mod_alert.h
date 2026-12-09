@@ -75,6 +75,7 @@ struct module_alert {
 		*pnotif;						/* notification iterator */
 
 	struct DList alerts;				/* Alerts' list */
+	pthread_mutex_t alerts_lock;		/* Protects alerts : used by MQTT's, sections' and Lua's threads */
 
 	const char *countertopic;			/* Topic to send counter too */
 	bool considerInternalErrors;		/* add the amount faulty sections to the counter */

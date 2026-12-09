@@ -18,6 +18,7 @@
 	 * Alerts' management
 	 * **/
 
+/* Notez-bien : mod_alert.alerts_lock must be held */
 static struct alert *findalert(const char *id){
 	for(struct alert *an = (struct alert *)mod_alert.alerts.first; an; an = (struct alert *)an->node.next){
 		if(!strcmp(id, an->alert))
@@ -27,9 +28,16 @@ static struct alert *findalert(const char *id){
 	return NULL;
 }
 
+/*
+ * Can be called from any thread (i.e. SectionError()).
+ * The counter is published while holding the lock : so concurrent calls
+ * can't publish an outdated value after a newer one.
+ */
 void sentAlertsCounter( void ){
 	if(mod_alert.countertopic){
 		unsigned int nbre=0;
+
+		pthread_mutex_lock(&mod_alert.alerts_lock);
 
 		for(struct alert *an = (struct alert *)mod_alert.alerts.first; an; an = (struct alert *)an->node.next)
 			nbre++;
@@ -45,11 +53,14 @@ void sentAlertsCounter( void ){
 
 		mqttpublish(cfg.client, mod_alert.countertopic, strlen(tmsg), tmsg, 0);
 
+		pthread_mutex_unlock(&mod_alert.alerts_lock);
+
 		publishLog('T', "Alerts counter : %u", nbre);
 	}
 }
 
 bool RiseAlert(const char *id, const char *msg, bool quiet){
+	pthread_mutex_lock(&mod_alert.alerts_lock);
 	struct alert *an = findalert(id);
 
 	if(!an){	/* Creating a new alert */
@@ -58,6 +69,7 @@ bool RiseAlert(const char *id, const char *msg, bool quiet){
 		an->alert = strdup( id );
 		assert( an->alert );
 		DLAdd( &mod_alert.alerts, (struct DLNode *)an );
+		pthread_mutex_unlock(&mod_alert.alerts_lock);
 
 		if(!quiet)
 			publishLog('E', "[%s] New alert : %s", id, msg);
@@ -65,14 +77,17 @@ bool RiseAlert(const char *id, const char *msg, bool quiet){
 		sentAlertsCounter();
 		return true;
 	}
+	pthread_mutex_unlock(&mod_alert.alerts_lock);
 	return false;
 }
 
 bool AlertIsOver(const char *id, const char *msg, bool quiet){
+	pthread_mutex_lock(&mod_alert.alerts_lock);
 	struct alert *an = findalert(id);
 
 	if(an){	/* The alert exists */
 		DLRemove( &mod_alert.alerts, (struct DLNode *)an );
+		pthread_mutex_unlock(&mod_alert.alerts_lock);
 		free( (void *)an->alert );
 		free( an );
 
@@ -82,6 +97,7 @@ bool AlertIsOver(const char *id, const char *msg, bool quiet){
 		sentAlertsCounter();
 		return true;
 	}
+	pthread_mutex_unlock(&mod_alert.alerts_lock);
 	return false;
 }
 
