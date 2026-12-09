@@ -25,11 +25,13 @@
 - [⚙️ Running](#running)
   * [Configuration](#configuration)
   * [Launch options :](#launch-options-)
+  * [Stopping Marcel](#stopping-marcel)
   * [Simulation mode](#simulation-mode)
   * [Logging](#logging)
   * [Status change](#status-change)
     + [Section](#section)
     + [Named Notification (only if mod_alert is loaded)](#named-notification-only-if-mod_alert-is-loaded)
+- [🔒 Security](#security)
 - [Side note](#side-note)
 <small><i><a href='http://ecotrust-canada.github.io/markdown-toc/'>Table of contents generated with markdown-toc</a></i></small>
 
@@ -78,9 +80,14 @@ Incoming data can be validated and enhanced utilizing the system's powerful **Lu
 
 If **Marcel** is not packaged for your distribution, the `Build from source.md` file contains the technical information required to compile it directly from source code.
 
+> [!IMPORTANT]
+> Upgrading from V8 ? Have a look on [Migrate to V9.md](Migrate%20to%20V9.md) : some behaviours changed.
+
 > [!TIP]
 > **Marcel** is primarily designed and developed for **Linux**. It has been intensively tested on **Linux x86, AMD64, and ARM** architectures.  
-> While there is no known technical barrier to running it on **BSD** systems, it is not officially tested or supported on that platform (yet ?).
+> On other systems (i.e. **BSD**), `remake.sh` automatically disables the modules relying on Linux only interfaces
+> (`mod_sht31`, `mod_axp20x`, `mod_inotify` and `mod_dpd` if `eventfd()` is missing) and Makefiles have to be processed by **GNU make** (`gmake`).
+> It is not officially tested nor supported on those platforms (yet ?).
 
 ## Dependencies
 
@@ -109,6 +116,10 @@ In addition, [json-c](https://github.com/json-c/json-c/wiki) and [libcurl](https
 
 [json-c](https://github.com/json-c/json-c/wiki) and [libcurl](https://curl.se/libcurl/) are needed to communicate with your TaHoma.
 
+### Alerting (mod_alert)
+
+[json-c](https://github.com/json-c/json-c/wiki) and [libcurl](https://curl.se/libcurl/) are needed for REST notifications (`RESTUrl=`).
+
 # ⚙️ Running
 
 ## Configuration
@@ -121,9 +132,21 @@ Before diving into specific modules, consulting the `Modules/Marcel` documentati
 Marcel knows the following options :
 * *-h* : online help
 * *-v* : verbose output
+* *-d* : debug output (only if Marcel has been compiled with `DEBUG`)
 * *-S* : runs in "Simulation" mode
+* *-N<name>* : force the hostname (used by `%Hostname%`)
 * *-f<directory>* : loads <directory> as a configuration files. The default one is `/usr/local/etc/Marcel`
 * *-t* : test configuration file and exit
+* *-2<file>* : generate a [D2](https://d2lang.com/) documentation of the configuration in <file>
+
+> [!NOTE]
+> `-t` only checks the configuration's syntax : some checks (missing `Topic=`, unknown transceiver, ...) are
+> only done when Marcel really starts.
+
+## Stopping Marcel
+
+`SIGINT` (*Ctrl-C*) and `SIGTERM` (sent by `kill`, systemd, OpenRC, ...) stop Marcel cleanly :
+it disconnects from the broker before exiting.
 
 ## Simulation mode
 
@@ -140,7 +163,7 @@ As of version 6.05, Marcel publishes its logs on the following topics :
 As of version 7.07, the following topics have been added (if **mod_alert** enabled) :
 * **%*MarcelID*%/Log/Error** : send raising alerts as well (*same as Marcel's own errors*)
 * **%*MarcelID*%/Log/Corrected** : send corrected alerts
-* **%*MarcelID*%/AlertsCounter** : amount of active alerts
+* amount of active alerts, on the topic set by **mod_alert**'s `AlertsCounterTopic=` (i.e. `%ClientID%/AlertsCounter`)
 
 ## Status change
 ### Section
@@ -168,5 +191,21 @@ As example, if `Marcel/NamedNotificationChange/p` is published with
 ```
 means, **p** named notification is *enabled*.
   
+# 🔒 Security
+
+Marcel acts on the messages it receives (shutters, OS commands of alerts, enabling or disabling sections, ...) :
+**securing the broker is part of Marcel's security**.
+
+* Authenticate Marcel with **User=** and **Password=**, and refuse anonymous connections on the broker side.
+* Restrict with ACLs who can publish on topics triggering actions (`Alert/#`, `Notification/#`, `nNotification/#`, `%ClientID%/OnOff/#`, commands' topics, ...).
+* Limit messages' size on the broker side.
+
+All of them are detailed in [Recommended Mosquitto settings](Modules/Marcel/README.md#recommended-mosquitto-settings).
+
+In addition :
+* REST servers' certificates are verified : use **DontVerifySSL** (*mod_alert*, *mod_TaHoma*) only for self-signed ones.
+* In `OSCmd=`, enclose `%t%` in single quotes (`'%t%'`) : titles may contain spaces.
+* Restrict access to configuration files containing secrets (`Password=`, tokens, API keys) : `chmod 600`.
+
 # Side note
 The name is a tribute to my late rabbit, who passed away some days before I started this project : he stayed at home as a keeper. RIP.

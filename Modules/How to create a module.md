@@ -191,6 +191,42 @@ Optionally, set some custom fields.
 }
 ```
 
+## Good practices
+
+### Only handle your own sections in `readconf()`
+
+`readconf()` is called for every configuration line, whatever the module owning the current section.
+As the same keyword may be used by several modules (`Device=`, `DontVerifySSL`, ...), only consider
+section's directives if the current section is yours :
+```
+	} else if(*section && ((*section)->id & 0xff) == mid){
+		if((arg = striKWcmp(l,"MyDirective="))){
+			acceptSectionDirective(*section, "MyDirective=");
+			...
+```
+Otherwise, another module's structure may be written with your own data.
+
+### Sections' name
+
+`initSection()` refuses invalid names (see `Modules/README.md`) : no need to check them again.
+
+### Lua
+
+Use the global `mod_Lua` pointer, which is `NULL` if mod_Lua is not loaded. As it is set by mod_Lua's
+`InitModule()`, mod_Lua has to be loaded before your module.
+
+### Periodic tasks
+
+In a section's thread, use `waitNextTick(&section->nextTick, section->sample)` between two processings instead of
+`sleep()`/`nanosleep()` : the period stays exact whatever the processing's duration.
+
+### Logging
+
+`publishLog()` is checked by the compiler as `printf()` : never pass external data as format.
+```
+	publishLog('E', "[%s] %s", uid, msg);	/* and not publishLog('E', msg) */
+```
+
 -----
 | :construction_worker: To be continued :construction_worker: |
 ----

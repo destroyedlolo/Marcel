@@ -5,6 +5,10 @@ Add Lua's plugins to Marcel, allowing user functions
 
 ## Configuration
 
+> [!IMPORTANT]
+> **mod_Lua** has to be loaded **before** the modules using it (that's why its example configuration file is named `05_mod_Lua`) :
+> otherwise, Lua methods of modules loaded before it are silently not available.
+
 ### Accepted global directives
 * **UserFuncScript=** - script to be executed to define user functions.
 
@@ -46,7 +50,7 @@ The main interface to Marcel internals. The following functions are exposed :
 
 #### Marcel's methods related to sections
 
-  * **Marcel.Sections()** - Return an iterator to sections
+  * **Marcel.Sections()** - Return an iterator to sections (iterations can be nested)
   * **Marcel.FindSection( *name* )** - Find a section by its name. Returns **nil** if not found
 
 #### Generic Interface to Marcel's section.

@@ -29,7 +29,7 @@ accessible.
 # Status of this module
 
 > [!CAUTION]
-> We launched this module into production due to user demand, but it remains a work in progress (e.g., Lua user functions are still pending).
+> We launched this module into production due to user demand, but it remains a work in progress.
 
 # Setup
 
@@ -173,7 +173,8 @@ The **Command** section lets you control devices connected to your TaHoma, such 
 * **url=** Device's URL
 * **TaHoma=** Gateway it belongs to
 * **Command=** TaHoma command to apply
-* **Topic=** MQTT topic to listen too. The payload will be send as argument
+* **Topic=** MQTT topic to listen too. The payload will be send as argument.<br>
+For security reasons, payloads containing `"`, `\` or control characters are rejected.
 * **Func=** Acceptance function (**mod_Lua** needed).
 
 Arguments :
