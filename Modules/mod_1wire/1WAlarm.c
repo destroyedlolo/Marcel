@@ -123,6 +123,7 @@ static void processProbe( struct section_1wAlarm *s){
 void *scanAlertDir(void *amod){
 	struct module_1wire *mod_1wire = (struct module_1wire *)amod;
 	uint16_t sid = S1_ALRM << 8 | mod_1wire->module.module_index;
+	struct timespec next = { 0, 0 };	/* Next deadline (see waitNextTick()) */
 
 	for(;;){
 		struct dirent *de;
@@ -149,11 +150,7 @@ void *scanAlertDir(void *amod){
 			closedir(d);
 		}
 
-		struct timespec ts;
-		ts.tv_sec = (time_t)mod_1wire->OwAlarmSample;
-		ts.tv_nsec = (unsigned long int)((mod_1wire->OwAlarmSample - (time_t)mod_1wire->OwAlarmSample) * 1e9);
-
-		nanosleep( &ts, NULL );
+		waitNextTick(&next, mod_1wire->OwAlarmSample);
 	}
 }
 

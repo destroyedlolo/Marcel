@@ -277,11 +277,7 @@ static void *process_freeboxV5(void *actx){
 			SectionError((struct Section *)ctx, inerror);
 		}
 
-		struct timespec ts;
-		ts.tv_sec = (time_t)ctx->section.sample;
-		ts.tv_nsec = (unsigned long int)((ctx->section.sample - (time_t)ctx->section.sample) * 1e9);
-
-		nanosleep( &ts, NULL );
+		waitNextTick(&ctx->section.nextTick, ctx->section.sample);
 	}
 }
 

@@ -186,10 +186,8 @@ void *processFFV(void *actx){
 				nanosleep( &ts, NULL );
 			}
 	
-			ts.tv_sec = (time_t)s->common.section.sample;
-			ts.tv_nsec = (unsigned long int)((s->common.section.sample - (time_t)s->common.section.sample) * 1e9);
-
-			nanosleep( &ts, NULL );
+				/* 1st call : the deadline starts now, so the random delay is kept as a phase shift */
+			waitNextTick(&s->common.section.nextTick, s->common.section.sample);
 		}
 	}
 

@@ -123,11 +123,7 @@ void *processDummy(void *actx){
 
 		} else {
 			/* Wait for the specified sample time */
-			struct timespec ts;
-			ts.tv_sec = (time_t)s->section.sample;
-			ts.tv_nsec = (unsigned long int)((s->section.sample - (time_t)s->section.sample) * 1e9);
-
-			nanosleep( &ts, NULL );
+			waitNextTick(&s->section.nextTick, s->section.sample);
 		}
 	}
 }

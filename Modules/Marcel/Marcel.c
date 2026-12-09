@@ -348,8 +348,8 @@ int main(int ac, char **av){
 					 * during all this program life.
 					 */
 	if(!cfg.hostname){
-		gethostname(hn, HOST_NAME_MAX);
-		hn[HOST_NAME_MAX-1] = 0;		/* as gethostname() is not guaranteed to provide \0 string */
+		gethostname(hn, sizeof(hn));	/* HOST_NAME_MAX is not defined everywhere (BSD, MacOS) */
+		hn[sizeof(hn)-1] = 0;		/* as gethostname() is not guaranteed to provide \0 string */
 		cfg.hostname = hn;
 	}
 

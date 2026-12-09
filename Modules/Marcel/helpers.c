@@ -13,6 +13,8 @@
 #include <unistd.h>
 #include <stdlib.h>
 #include <assert.h>
+#include <time.h>
+#include <errno.h>
 
 
 /**
@@ -132,7 +134,60 @@ size_t socketreadline( int fd, char *l, size_t sz){
 
 
 	/* ***
-	 * Logging 
+	 * Periodic tasks
+	 * ***/
+
+static void addPeriod(struct timespec *t, double period){
+	time_t sec = (time_t)period;
+	t->tv_sec += sec;
+	t->tv_nsec += (long)((period - sec) * 1e9);
+	if(t->tv_nsec >= 1000000000L){
+		t->tv_sec++;
+		t->tv_nsec -= 1000000000L;
+	}
+}
+
+/**
+ * @brief Wait for the next tick of a periodic task
+ *
+ * The deadline is absolute (CLOCK_MONOTONIC) : processing time doesn't
+ * accumulate and the period stays exact (no drift), and wall-clock changes
+ * (NTP, DST, date) have no effect.
+ *
+ * If the deadline is already over (processing took longer than the period,
+ * or the system has been suspended), the schedule is realigned on "now + period"
+ * instead of trying to catch up missed ticks : in this case, the task
+ * gets a full period of rest (as it used to) and never loops without pause.
+ *
+ * @param next deadline of the task. Must be zeroed before the 1st call :
+ *	it is then initialised to the current time.
+ * @param period period in seconds (fractions allowed). Nothing is done if <= 0.
+ */
+void waitNextTick(struct timespec *next, double period){
+	if(period <= 0)
+		return;
+
+	struct timespec now;
+	clock_gettime(CLOCK_MONOTONIC, &now);
+
+	if(!next->tv_sec && !next->tv_nsec)	/* 1st call */
+		*next = now;
+
+		/* Next deadline */
+	addPeriod(next, period);
+
+		/* Late ? Realign on now */
+	if(next->tv_sec < now.tv_sec || (next->tv_sec == now.tv_sec && next->tv_nsec <= now.tv_nsec)){
+		*next = now;
+		addPeriod(next, period);
+	}
+
+		/* clock_nanosleep() returns the error code (it doesn't set errno) */
+	while(clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, next, NULL) == EINTR);
+}
+
+	/* ***
+	 * Logging
 	 * ***/
 
 /**

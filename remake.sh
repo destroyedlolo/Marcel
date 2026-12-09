@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # this script is used to
 # - enable / disable the build of particular modules
 # - create/update Makefiles
@@ -94,6 +94,43 @@ set -e
 
 echo -e "\nSet build options\n=================\n"
 
+# Target OS : some modules rely on Linux only interfaces
+OS=$( uname -s )
+echo "Target system : $OS"
+
+if [ "$OS" != "Linux" ]; then
+	if [ ${BUILD_SHT31+x} ]; then
+		echo "*W* mod_sht31 disabled : it needs Linux's i2c-dev interface"
+		unset BUILD_SHT31
+	fi
+	if [ ${BUILD_AXP20X+x} ]; then
+		echo "*W* mod_axp20x disabled : it needs Linux's i2c-dev interface"
+		unset BUILD_AXP20X
+	fi
+	if [ ${BUILD_INOTIFY+x} ]; then
+		echo "*W* mod_inotify disabled : it needs Linux's inotify"
+		unset BUILD_INOTIFY
+	fi
+	if [ ${MCHECK+x} ]; then
+		echo "*W* MCHECK disabled : mcheck() and mallinfo2() are GNU libc only"
+		unset MCHECK
+	fi
+fi
+
+# eventfd() is Linux's but also available on recent FreeBSD and NetBSD
+if [ ${BUILD_DPD+x} ] && ! echo '#include <sys/eventfd.h>' | ${CC:-cc} -E -x c - > /dev/null 2>&1; then
+	echo "*W* mod_dpd disabled : eventfd() not available on this system"
+	unset BUILD_DPD
+fi
+
+# dlopen() is part of the libc on BSD : libdl may not exist
+if echo 'int main(void){ return 0; }' | ${CC:-cc} -x c - -ldl -o /dev/null > /dev/null 2>&1; then
+	LIBDL="-ldl"
+else
+	LIBDL=""
+	echo "No libdl : dlopen() is expected to be in the libc"
+fi
+
 CFLAGS="-Wall -O2 -fPIC -Wextra -Wformat=2 -Wshadow"
 RDIR=$( pwd )
 
@@ -113,10 +150,19 @@ if [ ${BUILD_LUA+x} ]; then
 	VERLUA=$( lua -v 2>&1 | grep -o -E '[0-9]\.[0-9]' )
 	echo -n "Lua's version :" $VERLUA
 
-	if pkg-config --cflags lua$VERLUA > /dev/null 2>&1; then
-		echo "  (Packaged)"
-		LUA="\$(shell pkg-config --cflags lua$VERLUA ) -DLUA"
-		LUALIB="\$(shell pkg-config --libs lua$VERLUA )"
+	# pkg-config's name depends on the system : lua5.4 (Debian), lua-5.4 (FreeBSD), lua54 ...
+	LUAPC=""
+	for pc in lua$VERLUA lua-$VERLUA lua${VERLUA/./}; do
+		if [ -n "$VERLUA" ] && pkg-config --exists $pc > /dev/null 2>&1; then
+			LUAPC=$pc
+			break
+		fi
+	done
+
+	if [ -n "$LUAPC" ]; then
+		echo "  (Packaged as $LUAPC)"
+		LUA="\$(shell pkg-config --cflags $LUAPC ) -DLUA"
+		LUALIB="\$(shell pkg-config --libs $LUAPC )"
 	elif pkg-config --cflags lua > /dev/null 2>&1; then
 		echo " (unpackaged)"
 		LUA="\$(shell pkg-config --cflags lua ) -DLUA"
@@ -342,7 +388,7 @@ cd Modules/Marcel
 
 LFMakeMaker -v +f=Makefile --opts="$CFLAGS $DEBUG $MCHECK $JSON $LUALIB $JSONLIB \
 	-DPLUGIN_DIR='\"$PLUGIN_DIR\"' -L$PLUGIN_DIR \
-	-L$RDIR -lpaho-mqtt3c -lm -ldl -Wl,--export-dynamic -lpthread \
+	-L$RDIR -lpaho-mqtt3c -lm $LIBDL -Wl,--export-dynamic -lpthread \
 	" *.c -t=../../Marcel > Makefile
 
 #echo
@@ -351,3 +397,6 @@ LFMakeMaker -v +f=Makefile --opts="$CFLAGS $DEBUG $MCHECK $JSON $LUALIB $JSONLIB
 
 echo
 echo "Makefiles are created"
+if [ "$OS" != "Linux" ]; then
+	echo "Makefiles are using GNU make's syntax : build with 'gmake'"
+fi

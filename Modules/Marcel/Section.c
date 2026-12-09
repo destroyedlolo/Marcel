@@ -176,6 +176,8 @@ void initSection( struct Section *section, uint8_t module_id, uint8_t section_id
 
 	section->keep = false;
 	section->sample = 0;
+	section->nextTick.tv_sec = 0;	/* initialised by the 1st waitNextTick() */
+	section->nextTick.tv_nsec = 0;
 
 	section->desc = NULL;
 	section->ecom = NULL;

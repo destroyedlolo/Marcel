@@ -40,6 +40,7 @@ struct Section {
 		/* options that may or may not used in this kind of section */
 	bool keep;				/* Stay alive in cas of failure */
 	double sample;			/* sample rate or delay */
+	struct timespec nextTick;	/* Next deadline (see waitNextTick()) */
 	bool immediate;			/* run it immediately */
 	bool quiet;				/* this section will not produce log */
 

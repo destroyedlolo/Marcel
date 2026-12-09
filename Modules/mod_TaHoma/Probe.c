@@ -110,11 +110,7 @@ void *processProbe (void *actx){
 		}
 
 		if(s->device.section.sample > 0){
-			struct timespec ts;
-			ts.tv_sec = (time_t)s->device.section.sample;
-			ts.tv_nsec = (unsigned long int)((s->device.section.sample - (time_t)s->device.section.sample) * 1e9);
-
-			nanosleep( &ts, NULL );
+			waitNextTick(&s->device.section.nextTick, s->device.section.sample);
 		} else {
 #ifdef DEBUG
 			if(cfg.debug)

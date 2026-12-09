@@ -201,11 +201,7 @@ exit(EXIT_FAILURE); /* ToDo */
 		}
 
 		SectionError((struct Section *)s, inerror);
-		struct timespec ts;
-		ts.tv_sec = (time_t)s->section.sample;
-		ts.tv_nsec = (unsigned long int)((s->section.sample - (time_t)s->section.sample) * 1e9);
-
-		nanosleep( &ts, NULL );
+		waitNextTick(&s->section.nextTick, s->section.sample);
 	}
 
 	pthread_exit(0);
