@@ -124,7 +124,7 @@ bool callAPIDev(struct section_Device *s, const char *api, const char *post, str
 	char url[s->gateway->url_len + strlen(api) + 1];
 	sprintf(url, "%s%s", s->gateway->baseurl, api);
 
-	return internal_callAPI(&s->section, s->gateway, s->url, post, buff);
+	return internal_callAPI(&s->section, s->gateway, url, post, buff);
 }
 
 bool callAPIGW(struct section_TaHoma *gw, const char *api, const char *post, struct MemoryStruct *buff){

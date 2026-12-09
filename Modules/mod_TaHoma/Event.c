@@ -89,12 +89,16 @@ void *processEvent(void *actx){
 					struct json_object *entry = json_object_array_get_idx(parsed_json, i);
 					const char *dev = getObjString(entry, OBJPATH( "deviceURL", NULL ));
 					const char *ev = getObjString(entry, OBJPATH( "name", NULL ));
+					if(!dev || !ev)	/* Not an event we can handle (avoid strcmp() on NULL) */
+						continue;
 					struct json_object *vals = getObj(entry,  OBJPATH( "deviceStates", NULL ) );
 					if(json_object_is_type(vals, json_type_array)){
 						size_t nbrev = json_object_array_length(vals);
 						for(size_t j=0; j<nbrev; ++j){
 							struct json_object *v = json_object_array_get_idx(vals, j);
 							const char *name = getObjString(v, OBJPATH( "name", NULL ));
+							if(!name)	/* Malformed state */
+								continue;
 							int type = getObjInt(v, OBJPATH( "type", NULL ));
 							const char *lt = json_object_to_json_string(getObj(v,  OBJPATH( "value", NULL )));
 

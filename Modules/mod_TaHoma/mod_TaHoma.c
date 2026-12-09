@@ -13,6 +13,8 @@
 #include "../Marcel/MQTT_tools.h"
 #ifdef LUA
 #	include "../mod_Lua/mod_Lua.h"
+#else
+#	define LUA_REFNIL	(-1)	/* as in Section.c : keeps the code buildable without Lua */
 #endif
 
 #include <curl/curl.h>
@@ -238,6 +240,13 @@ static void initProbe(struct Section *asec){
 	s->device.section.inerror = false;	/* Initialisation completed */
 }
 
+/*
+ * Notez-bien : this function runs in Marcel's main thread.
+ * In case of error, it MUST NOT call pthread_exit() (which would stop
+ * the main thread, so no other section's thread would be launched) :
+ * the section is set in error and target_url stays NULL, so the command
+ * is ignored by so_processAcCommand().
+ */
 static void initCommand(struct Section *asec){
 	struct section_AcCommand *s = (struct section_AcCommand *)asec;
 
@@ -247,37 +256,49 @@ static void initCommand(struct Section *asec){
 	if(!s->device.TaHoma){
 		publishLog('E', "[%s] No TaHoma defined", s->device.section.uid);
 		SectionError((struct Section *)s, true);
-		pthread_exit(NULL);
+		return;
 	}
 	s->device.gateway = (struct section_TaHoma *)findSectionByName(s->device.TaHoma);
 	if(!s->device.gateway || strcmp(s->device.gateway->section.kind, "TaHoma")){
 		publishLog('E', "[%s] TaHoma \"%s\" not found", s->device.section.uid, s->device.TaHoma);
 		SectionError((struct Section *)s, true);
-		pthread_exit(NULL);
+		return;
 	}
 	if(s->device.gateway->section.inerror){
 		publishLog('E', "[%s] TaHoma \"%s\" is not configured", s->device.section.uid, s->device.TaHoma);
 		SectionError((struct Section *)s, true);
-		pthread_exit(NULL);
+		return;
 	}
 
 	if(!s->device.url){
 		publishLog('E', "[%s] No URL defined", s->device.section.uid);
 		SectionError((struct Section *)s, true);
-		pthread_exit(NULL);
+		return;
 	}
 
 	if(!s->command){
 		publishLog('E', "[%s] No Command defined", s->device.section.uid);
 		SectionError((struct Section *)s, true);
-		pthread_exit(NULL);
+		return;
 	}
 
 	if(!s->device.section.topic){
 		publishLog('E', "[%s] No topic defined", s->device.section.uid);
 		SectionError((struct Section *)s, true);
-		pthread_exit(NULL);
+		return;
 	}
+
+#ifdef LUA
+	if(mod_Lua){
+		if(s->device.section.funcname){	/* if an user function defined ? */
+			if( (s->device.section.funcid = mod_Lua->findUserFunc(s->device.section.funcname)) == LUA_REFNIL ){
+				publishLog('E', "[%s] configuration error : user function \"%s\" is not defined. This command is disabled.", s->device.section.uid, s->device.section.funcname);
+				SectionError((struct Section *)s, true);
+				return;
+			}
+		}
+	}
+#endif
 
 	s->device.target_url = malloc(
 		( 
@@ -288,7 +309,7 @@ static void initCommand(struct Section *asec){
 	if(!s->device.target_url){
 		publishLog('E', "[%s] No memory", s->device.section.uid);
 		SectionError((struct Section *)s, true);
-		pthread_exit(NULL);
+		return;
 	}
 
 	sprintf((char *)s->device.target_url, "%sexec/apply", s->device.gateway->baseurl);
@@ -296,23 +317,24 @@ static void initCommand(struct Section *asec){
 	if(cfg.debug)
 		publishLog('d', "[%s] url : \"%s\"", s->device.section.uid, s->device.target_url);
 
-#ifdef LUA
-	if(mod_Lua){
-		if(s->device.section.funcname){	/* if an user function defined ? */
-			if( (s->device.section.funcid = mod_Lua->findUserFunc(s->device.section.funcname)) == LUA_REFNIL ){
-					publishLog('F', "[%s] configuration error : user function \"%s\" is not defined. This thread is dying.", s->device.section.uid, s->device.section.funcname);
-					SectionError((struct Section *)s, true);
-					pthread_exit(NULL);
-				}
-			}
-		}
-#endif
-
 		/* Subscribing */
 	if(MQTTClient_subscribe( cfg.client, s->device.section.topic, 0 ) != MQTTCLIENT_SUCCESS){
 		publishLog('F', "Can't subscribe to '%s'", s->device.section.topic );
 		exit( EXIT_FAILURE );
 	}
+}
+
+/**
+ * @brief Check if a string can be inserted as is in a JSON string
+ *
+ * As the payload comes from MQTT, it must not be able to close the JSON
+ * string and inject other fields or actions in the request.
+ */
+static bool isJSONSafe(const char *s){
+	for(; *s; s++)
+		if(*s == '"' || *s == '\\' || (unsigned char)*s < 0x20)
+			return false;
+	return true;
 }
 
 static bool so_processAcCommand(struct Section *asec, const char *topic, char *payload ){
@@ -325,6 +347,11 @@ static bool so_processAcCommand(struct Section *asec, const char *topic, char *p
 			if(cfg.debug)
 				publishLog('d', "[%s] is disabled", s->device.section.uid);
 #endif
+			return true;
+		}
+
+		if(!s->device.target_url){	/* initCommand() failed or not done yet */
+			publishLog('E', "[%s] not initialised : command ignored", s->device.section.uid);
 			return true;
 		}
 
@@ -354,7 +381,10 @@ static bool so_processAcCommand(struct Section *asec, const char *topic, char *p
 #endif
 		/* Implementation note : starting here, the payload can be NULL due to Lua call */
 	
-		if(ret){	/* Running the request */
+		if(ret && payload && !isJSONSafe(payload)){
+			publishLog('E', "[%s] payload rejected : '\"', '\\' and control characters are not allowed", s->device.section.uid);
+			ret = false;
+		} else if(ret){	/* Running the request */
 			const char *cmd = 
 "{\"label\":\"Marcel\","
 "\"actions\":["
@@ -430,6 +460,7 @@ static int publishCustomFiguresTaHoma(struct Section *asection){
 	return 0;
 }
 
+#ifdef LUA
 static void fillCustomDevice(struct section_Device *s){
 		lua_newtable(mod_Lua->L);
 
@@ -441,6 +472,7 @@ static void fillCustomDevice(struct section_Device *s){
 		lua_pushstring(mod_Lua->L, s->url);	/* the value */
 		lua_rawset(mod_Lua->L, -3);	/* Add it in the table */
 }
+#endif
 
 static int publishCustomFiguresTaHomaProbe(struct Section *asection){
 #ifdef LUA
@@ -566,7 +598,10 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 
 		*section = (struct Section *)nsection;	/* we're now in a section */
 		return ACCEPTED;
-	} else if(*section){
+	} else if(*section && ((*section)->id & 0xff) == mid){
+			/* Only directives of our own sections : the same keyword
+			 * may be used by another module
+			 */
 		if((arg = striKWcmp(l,"TaHoma_host="))){
 			acceptSectionDirective(*section, "TaHoma_host=");
 			(*(struct section_TaHoma **)section)->hostname = strdup(arg);

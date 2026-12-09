@@ -230,7 +230,10 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 
 		*section = (struct Section *)nsection;	/* we're now in a section */
 		return ACCEPTED;
-	} else if(*section){
+	} else if(*section && ((*section)->id & 0xff) == mid){
+			/* Only directives of our own sections : the same keyword
+			 * may be used by another module (i.e. Device= by mod_axp20x)
+			 */
 		if((arg = striKWcmp(l,"Device="))){
 			acceptSectionDirective(*section, "Device=");
 			(*(struct section_sht31 **)section)->device = strdup(arg);
