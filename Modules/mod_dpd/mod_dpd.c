@@ -127,13 +127,6 @@ static void *processDPD(void *asec){
 	}
 #endif
 
-		/* event */
-	if(( s->rcv = eventfd( 0, 0 )) == -1 ){
-		publishLog('E', "[%s] eventfd() : %s", s->section.uid, strerror(errno));
-		SectionError((struct Section *)s, true);
-		pthread_exit(0);
-	}
-
 		/* watchdog */
 	struct timespec ts, *uts;
 	if(s->section.sample){
@@ -160,8 +153,10 @@ static void *processDPD(void *asec){
 
 		switch( pselect( s->rcv+1, &rfds, NULL, NULL, uts, NULL ) ){
 		case -1:	/* Error */
-			close( s->rcv );
-			s->rcv = 1;	/* stdout, only to avoid pselect() to crash if Keep */
+			if(errno == EINTR)	/* Interrupted by a signal : not an error */
+				continue;
+
+				/* The eventfd is kept opened : see readconf() */
 			publishLog(s->section.keep ? 'E' : 'F', "[%s] pselect() : %s", s->section.uid, strerror(errno));
 			if(s->section.keep){
 				sleep(1);
@@ -179,19 +174,24 @@ static void *processDPD(void *asec){
 			} else {
 				publishLog('T', "timeout for DPD '%s'", s->section.uid);
 				if(!s->dpdinerror){	/* Entering in error condition */
-					const char *msg_info = "%s data received after %d seconds";
-					char msg[ strlen(msg_info) + 16 ];	/* Some room for 'No' and number of seconds */
+						/* Literal format (macro) so that the compiler can check arguments */
+#define DPD_MSG_INFO "%s data received after %d seconds"
+					char msg[ sizeof(DPD_MSG_INFO) + 16 ];	/* Some room for 'No' and number of seconds */
 					if(!s->notiftopic){		/* No notification topic defined : sending an alert */
 						char topic[strlen(s->section.uid) + 7]; /* "Alert/" + 1 */
 						strcpy( topic, "Alert/" );
 						strcat( topic, s->section.uid );
-						int msg_len = sprintf( msg, msg_info, "SNo", (int)s->section.sample );
+						int msg_len = snprintf( msg, sizeof(msg), DPD_MSG_INFO, "SNo", (int)s->section.sample );
+						if(msg_len >= (int)sizeof(msg))	/* truncated (can't happen) */
+							msg_len = sizeof(msg) - 1;
 						if( mqttpublish( cfg.client, topic, msg_len, msg, 0 ) == MQTTCLIENT_SUCCESS )
 							s->dpdinerror = true;	/* otherwise let a chance for next run */
 					} else {	/* Sending to custom topic */
 						char topic[ strlen(s->notiftopic) + strlen(s->section.uid) + 2];	/* + '/' + 0 */
 						sprintf( topic, "%s/%s", s->notiftopic, s->section.uid );
-						int msg_len = sprintf( msg, msg_info, "No", (int)s->section.sample );
+						int msg_len = snprintf( msg, sizeof(msg), DPD_MSG_INFO, "No", (int)s->section.sample );
+						if(msg_len >= (int)sizeof(msg))	/* truncated (can't happen) */
+							msg_len = sizeof(msg) - 1;
 						if( mqttpublish( cfg.client, topic, msg_len, msg, 0 ) == MQTTCLIENT_SUCCESS )
 							s->dpdinerror = true;	/* otherwise let a chance for next run */
 					}
@@ -242,10 +242,7 @@ static void *processDPD(void *asec){
 		}
 	}
 
-	close(s->rcv);
-	s->rcv = 1;
-	
-	pthread_exit(0);
+	pthread_exit(0);	/* The eventfd is kept opened : see readconf() */
 }
 
 static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **section ){
@@ -262,7 +259,15 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 
 		nsection->section.publishCustomFigures = publishCustomFiguresDPD;
 		nsection->notiftopic = NULL;
-		nsection->rcv = -1;
+			/* The eventfd is created here and not in the section's thread
+			 * as messages may arrive before the thread is running.
+			 * It is never closed : sd_processDPD() may write to it at any time
+			 * and a closed descriptor number could be reused by another file.
+			 */
+		if(( nsection->rcv = eventfd( 0, EFD_CLOEXEC )) == -1 ){	/* not inherited by OSCmd's children */
+			publishLog('F', "[%s] eventfd() : %s", nsection->section.uid, strerror(errno));
+			exit(EXIT_FAILURE);
+		}
 		nsection->dpdinerror = false;
 
 		nsection->section.processMsg = sd_processDPD;	/* process incoming messages */

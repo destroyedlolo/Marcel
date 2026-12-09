@@ -20,9 +20,14 @@
 #include <fcntl.h>	/* open() */
 #include <unistd.h>	/* read(), write() */
 #include <termios.h>
-#include <signal.h>
-#include <setjmp.h>
+#include <poll.h>
+#include <time.h>
+#include <limits.h>
 #include <errno.h>
+
+	/* Timeouts (in seconds) */
+#define RFX_INIT_TIMEOUT	10	/* Whole initialisation */
+#define RFX_CMD_TIMEOUT		5	/* Acknowledge of a command */
 
 static struct module_RFXtrx mod_RFXtrx;
 
@@ -175,25 +180,96 @@ static ssize_t writeRFX( int fd ){
 	return write( fd, &buff, buff.ICMND.packetlength +1 );
 }
 
-static int readRFX( int fd ){
-	BYTE *p = &buff.ICMND.packetlength;
-	ssize_t n2read;	/* Number of bytes to read */
+/**
+ * @brief Compute a deadline
+ * @param deadline (out) now + delay, on CLOCK_MONOTONIC
+ * @param delay in seconds
+ */
+static void setDeadline(struct timespec *deadline, int delay){
+	clock_gettime(CLOCK_MONOTONIC, deadline);
+	deadline->tv_sec += delay;
+}
 
-	ssize_t res = read( fd, &buff.ICMND.packetlength, 1 );	/* Reading msg size */
-	assert(res);
-	n2read = buff.ICMND.packetlength;
-	p++;
+/**
+ * @brief Wait for data to read
+ *
+ * Replaces the former alarm() / longjmp() : signals are process-wide and
+ * SIGALRM may be delivered to any of Marcel's threads.
+ *
+ * @return 1 if data is available, 0 on timeout (errno = ETIMEDOUT), -1 on error
+ */
+static int waitReadable(int fd, const struct timespec *deadline){
+	for(;;){
+		struct timespec now;
+		clock_gettime(CLOCK_MONOTONIC, &now);
 
-	assert(buff.ICMND.packetlength < sizeof(buff) / sizeof(BYTE) -1);
+		long long ms = (long long)(deadline->tv_sec - now.tv_sec) * 1000
+			+ (deadline->tv_nsec - now.tv_nsec) / 1000000;
+		if(ms <= 0){
+			errno = ETIMEDOUT;
+			return 0;
+		}
 
-	while( n2read ){
-		ssize_t n;
-		
-		if(!(n = read( fd, p, n2read )))
-			return 0;	/* Error ! */
-		n2read -= n;
-		p += n;
+		struct pollfd pfd = { .fd = fd, .events = POLLIN };
+		int r = poll(&pfd, 1, ms > INT_MAX ? INT_MAX : (int)ms);
+		if(r == -1){
+			if(errno == EINTR)
+				continue;
+			return -1;
+		}
+		if(!r)
+			continue;	/* the loop checks the deadline */
+
+		if(pfd.revents & POLLIN)
+			return 1;
+
+		errno = EIO;	/* POLLERR, POLLHUP (device unplugged) or POLLNVAL */
+		return -1;
 	}
+}
+
+/**
+ * @brief Read exactly n bytes before the deadline
+ * @return true on success, false otherwise (errno set)
+ */
+static bool readFull(int fd, BYTE *p, size_t n, const struct timespec *deadline){
+	while(n){
+		if(waitReadable(fd, deadline) != 1)
+			return false;
+
+		ssize_t got = read(fd, p, n);
+		if(got == -1){
+			if(errno == EINTR || errno == EAGAIN)
+				continue;
+			return false;
+		}
+		if(!got){	/* End of file : the device has gone */
+			errno = EIO;
+			return false;
+		}
+
+		n -= got;
+		p += got;
+	}
+	return true;
+}
+
+/**
+ * @brief Read a RFXtrx message in buff
+ * @return message's length, 0 on error or timeout (errno set)
+ */
+static int readRFX( int fd, const struct timespec *deadline ){
+	if(!readFull(fd, &buff.ICMND.packetlength, 1, deadline))	/* Reading msg size */
+		return 0;
+
+	if(buff.ICMND.packetlength >= sizeof(buff) / sizeof(BYTE) -1){	/* Doesn't fit in our buffer */
+		tcflush(fd, TCIFLUSH);	/* Drop the remaining */
+		errno = EMSGSIZE;
+		return 0;
+	}
+
+	if(!readFull(fd, &buff.ICMND.packetlength + 1, buff.ICMND.packetlength, deadline))
+		return 0;
 
 	return buff.ICMND.packetlength;
 }
@@ -264,11 +340,13 @@ static bool sr_processMQTT(struct Section *asec, const char *topic, char *msg){
 		dumpbuff();
 
 		bool inerror = false;
+		struct timespec deadline;
+		setDeadline(&deadline, RFX_CMD_TIMEOUT);	/* Never block MQTT's thread forever */
 
 		if(writeRFX(fd) == -1){
 			publishLog('E', "[%s] RFX Cmd write() : %s", s->section.uid, strerror(errno));
 			inerror = true;
-		} else if(!readRFX(fd)){
+		} else if(!readRFX(fd, &deadline)){
 			publishLog('E', "[%s] RFX Reading status : %s", s->section.uid, strerror(errno));
 			inerror = true;
 		}
@@ -292,10 +370,6 @@ static bool sr_processMQTT(struct Section *asec, const char *topic, char *msg){
  * Note : there is no need to lock the FD as it is only used before any other
  * threads are created.
  */
-static jmp_buf env_alarm;
-static void sig_alarm(int signo){
-    longjmp(env_alarm, 1);
-}
 
 static void init_RFX( uint8_t mid ){
 	if(!mod_RFXtrx.RFXdevice)
@@ -333,17 +407,8 @@ static void init_RFX( uint8_t mid ){
 		return;
 	}
 
-	bool res = (signal(SIGALRM, sig_alarm) != SIG_ERR);
-	assert( res );
-	if(setjmp(env_alarm) != 0){
-		publishLog('E', "Timeout during RFXtrx initialisation");
-		publishLog('F', "RFXtrx disabled");
-		close(fd);
-		mod_RFXtrx.RFXdevice = NULL;
-		return;
-	}
-
-	alarm(10);	/* The initialisation has to be done within 10s */
+	struct timespec deadline;
+	setDeadline(&deadline, RFX_INIT_TIMEOUT);	/* The initialisation has to be done within 10s */
 
 	clearbuff( 0x0d );	/* Sending reset */
 	dumpbuff();
@@ -373,7 +438,7 @@ static void init_RFX( uint8_t mid ){
 	}
 	publishLog('T', "RFXtrx GET STATUS sent");
 	
-	if(!readRFX(fd)){
+	if(!readRFX(fd, &deadline)){
 		publishLog('E', "RFX Reading status : %s", strerror(errno));
 		publishLog('F', "RFXtrx disabled");
 		close(fd);
@@ -398,7 +463,7 @@ static void init_RFX( uint8_t mid ){
 	}
 	publishLog('T', "RFXtrx START COMMAND sent");
 
-	if(!readRFX(fd)){
+	if(!readRFX(fd, &deadline)){
 		publishLog('E', "RFX Reading status : %s", strerror(errno));
 		publishLog('F', "RFXtrx disabled");
 		close(fd);
@@ -409,7 +474,6 @@ static void init_RFX( uint8_t mid ){
 	}
 
 	close(fd);
-	alarm(0);	/* Initialisation is over */
 
 
 	pthread_mutex_init( &oneTRXcmd, NULL );
