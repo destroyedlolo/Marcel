@@ -55,10 +55,10 @@ void *processEvent(void *actx){
 		pthread_exit(0);
 	}
 
-	struct json_object *parsed_json = json_tokener_parse(buff.memory);
-	const char *idobj = getObjString(parsed_json, OBJPATH( "id", NULL ));
+	struct json_object *reg_json = json_tokener_parse(buff.memory);
+	const char *idobj = getObjString(reg_json, OBJPATH( "id", NULL ));
 	if(!idobj){
-		json_object_put(parsed_json);
+		json_object_put(reg_json);
 		freeResponse(&buff);
 		publishLog('F', "[%s] Can't find lister's id. Dying ...", s->section.uid);
 		SectionError(&s->section, true);
@@ -73,7 +73,7 @@ void *processEvent(void *actx){
 	if(cfg.debug)
 		publishLog('d', "[%s] Fetching URI \"%s\"", s->section.uid, fetchreq);
 
-	json_object_put(parsed_json);
+	json_object_put(reg_json);
 	freeResponse(&buff);
 
 	for(;;){

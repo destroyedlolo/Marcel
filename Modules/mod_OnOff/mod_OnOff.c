@@ -18,6 +18,7 @@
 static struct module_OnOff mod_OnOff;
 
 static void subTopic( uint8_t mid ){
+	(void)mid;	/* unused : imposed by postconfInit()'s API */
 		/* Sections */
 	mod_OnOff.topic = malloc( strlen(cfg.ClientID) + 9);	/* "/OnOff/#" + \0 */
 	assert( mod_OnOff.topic );

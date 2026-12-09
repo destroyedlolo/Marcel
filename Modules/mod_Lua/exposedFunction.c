@@ -30,6 +30,7 @@ static int lmPublish(lua_State *L){
 }
 
 static int lmShutdown(lua_State *L){
+	(void)L;
 	exit(EXIT_SUCCESS);
 }
 

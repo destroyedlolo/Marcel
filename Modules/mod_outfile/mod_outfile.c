@@ -26,6 +26,7 @@ enum {
 };
 
 static int publishCustomFiguresOF(struct Section *asection){
+	(void)asection;	/* unused without Lua */
 #ifdef LUA
 	if(mod_Lua){
 		struct section_outfile *s = (struct section_outfile *)asection;

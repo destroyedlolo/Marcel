@@ -28,6 +28,7 @@
 static struct module_inotify mod_inotify;
 
 static int publishCustomFiguresL4C(struct Section *asection){
+	(void)asection;	/* unused without Lua */
 #ifdef LUA
 	if(mod_Lua){
 		struct section_Look4Change *s = (struct section_Look4Change *)asection;
@@ -168,28 +169,28 @@ static bool acceptSDirective( uint8_t sec_id, const char *directive ){
 }
 
 static void *handleNotification(void *amod){
-	struct module_inotify *mod_inotify = (struct module_inotify *)amod;
+	(void)amod;	/* unused : mod_inotify is global */
 
 	char buf[ INOTIFY_BUF_LEN ];
 
 	for(;;){
-		ssize_t len = read(mod_inotify->infd, buf, INOTIFY_BUF_LEN);
+		ssize_t len = read(mod_inotify.infd, buf, INOTIFY_BUF_LEN);
 		const struct inotify_event *event;
 
 		if(len == -1){
 			if(errno == EAGAIN)	/* Nothing to read */
 				continue;
 			publishLog('F', "[mod_inotify] read() : %s", strerror(errno));
-			mod_inotify->inerror = true;
+			mod_inotify.inerror = true;
 			pthread_exit(0);
 		}
 
 		for(char *ptr = buf; ptr < buf + len; ptr += sizeof(struct inotify_event) + event->len){
 			event = (const struct inotify_event *) ptr;
 
-			for(struct section_Look4Change *s = mod_inotify->first_section; s; s = (struct section_Look4Change *)s->section.next){
-				if(s->section.id != mod_inotify->first_section->section.id){	/* Not a L4C section anymore */
-					if(mod_inotify->grouped)
+			for(struct section_Look4Change *s = mod_inotify.first_section; s; s = (struct section_Look4Change *)s->section.next){
+				if(s->section.id != mod_inotify.first_section->section.id){	/* Not a L4C section anymore */
+					if(mod_inotify.grouped)
 						break;		/* List is over */
 					else
 						continue;	/* skip to next section */
@@ -277,6 +278,7 @@ static void *handleNotification(void *amod){
 }
 
 static void startNotif( uint8_t mid ){
+	(void)mid;	/* unused : imposed by postconfInit()'s API */
 	if(mod_inotify.first_section){
 		mod_inotify.infd = inotify_init();
 		if( mod_inotify.infd < 0 ){
@@ -332,7 +334,7 @@ static void startNotif( uint8_t mid ){
 		res = pthread_attr_setdetachstate (&thread_attr, PTHREAD_CREATE_DETACHED);
 		assert(!res);
 
-		if(pthread_create( &(mod_inotify.thread), &thread_attr, handleNotification, &mod_inotify) < 0){
+		if(pthread_create( &(mod_inotify.thread), &thread_attr, handleNotification, NULL) < 0){
 			publishLog('F', "Can't create 1-wire alert reader thread");
 			exit(EXIT_FAILURE);
 		}

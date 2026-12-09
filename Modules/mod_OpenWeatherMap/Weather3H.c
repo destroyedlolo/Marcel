@@ -115,8 +115,9 @@ static void Meteo3H(struct section_OWMQuery *ctx){
 							if( json_object_object_get_ex( wod, "description", &swod) ){
 								int lm = sprintf(l, "%s/%d/weather/description", ctx->section.topic, i) + 2;
 								const char *ts = json_object_get_string(swod);
-								assert( lm+1 < MAXLINE-strlen(ts) );
-								sprintf( l+lm, "%s", ts);
+								if(!ts)
+									ts = "";
+								snprintf( l+lm, MAXLINE-lm, "%s", ts);	/* Data from the network : truncated if too long */
 								mqttpublish( cfg.client, l, strlen(l+lm), l+lm, 1);
 							} else {
 								publishLog('E', "[%s] Querying meteo : no weather/description", ctx->section.uid);
@@ -126,10 +127,11 @@ static void Meteo3H(struct section_OWMQuery *ctx){
 							if( json_object_object_get_ex( wod, "icon", &swod) ){
 								int lm = sprintf(l, "%s/%d/weather/code", ctx->section.topic, i) + 2;
 								const char *ts = json_object_get_string(swod);
-								assert( lm+1 < MAXLINE-strlen(ts) );
-								sprintf( l+lm, "%s", ts);
+								if(!ts)
+									ts = "";
+								snprintf( l+lm, MAXLINE-lm, "%s", ts);	/* Data from the network : truncated if too long */
 								mqttpublish( cfg.client, l, strlen(l+lm), l+lm, 1);
-								int dayornight = (ts[2] == 'd');
+								int dayornight = (strlen(ts) > 2 && ts[2] == 'd');	/* i.e. "01d" */
 
 									/* Accurate weathear icon */
 								if( json_object_object_get_ex( wod, "id", &swod) ){

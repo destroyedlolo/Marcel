@@ -27,6 +27,7 @@ enum {
 };
 
 static int publishCustomFiguresDPD(struct Section *asection){
+	(void)asection;	/* unused without Lua */
 #ifdef LUA
 	if(mod_Lua){
 		struct section_dpd *s = (struct section_dpd *)asection;
@@ -56,6 +57,7 @@ static int publishCustomFiguresDPD(struct Section *asection){
 }
 
 static bool sd_processDPD(struct Section *asec, const char *topic, char *payload){
+	(void)payload;	/* only used with Lua */
 	struct section_dpd *s = (struct section_dpd *)asec;
 
 	if(!mqtttokcmp(s->section.topic, topic, NULL)){

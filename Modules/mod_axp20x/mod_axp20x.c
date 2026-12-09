@@ -31,6 +31,7 @@ enum {
 };
 
 static int publishCustomFiguresAXP20x(struct Section *asection){
+	(void)asection;	/* unused without Lua */
 #ifdef LUA
 	if(mod_Lua){
 		struct section_axp20x *s = (struct section_axp20x *)asection;

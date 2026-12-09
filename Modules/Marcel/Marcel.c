@@ -217,6 +217,9 @@ static void read_configuration( const char *dir, uint8_t level ){
 	 * Notez-bien : only straight strings are supported for topic and payload
 	 */
 static int msgarrived(void *actx, char *topic, int tlen, MQTTClient_message *msg){
+	(void)actx;	/* unused : imposed by paho's API */
+	(void)tlen;
+
 		/* format payload
 		 * - copied as paho's buffer has no room for the final '\0'
 		 * - on the heap : on the stack, a large message (MQTT allows up to
@@ -267,6 +270,7 @@ static int msgarrived(void *actx, char *topic, int tlen, MQTTClient_message *msg
 }
 
 static void connlost(void *ctx, char *cause){
+	(void)ctx;	/* unused : imposed by paho's API */
 	publishLog('E', "Broker connection lost due to %s", cause);
 	exit(EXIT_FAILURE);
 }
@@ -328,6 +332,7 @@ int main(int ac, char **av){
 		break;
 	case 't':
 		cfg.configtest = true;
+		/* FALLTHROUGH : -t implies -v */
 	case 'v':
 		puts(MARCEL_COPYRIGHT);
 		cfg.verbose = true;

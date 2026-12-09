@@ -40,6 +40,7 @@ struct section_RFXtrx *findTransceiver(const char *name){
 	 * ***/
 
 static int publishCustomFiguresRFXtrx(struct Section *asection){
+	(void)asection;	/* unused without Lua */
 #ifdef LUA
 	if(mod_Lua){
 		struct section_RFXtrx *s = (struct section_RFXtrx *)asection;
@@ -69,6 +70,7 @@ static int publishCustomFiguresRFXtrx(struct Section *asection){
 }
 
 static int publishCustomFiguresRTSCmd(struct Section *asection){
+	(void)asection;	/* unused without Lua */
 #ifdef LUA
 	if(mod_Lua){
 		struct section_RTSCmd *s = (struct section_RTSCmd *)asection;

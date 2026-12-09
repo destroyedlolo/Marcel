@@ -30,6 +30,7 @@ enum {
 };
 
 static int publishCustomFiguresSHT31(struct Section *asection){
+	(void)asection;	/* unused without Lua */
 #ifdef LUA
 	if(mod_Lua){
 		struct section_sht31 *s = (struct section_sht31 *)asection;
@@ -100,16 +101,16 @@ static void *processSHT31(void *actx){
 
 		/* Build temperature topic */
 	struct _VarSubstitution tempvslookup[] = {
-		{ "%FIGURE%", "Temperature" },	/* MUST BE THE 1ST VARIABLE */
-		{ NULL }
+		{ .var = "%FIGURE%", .val = "Temperature" },	/* MUST BE THE 1ST VARIABLE */
+		{ .var = NULL }
 	};
 	init_VarSubstitution( tempvslookup );
 	const char *temptopic = replaceVar( s->section.topic, tempvslookup );
 
 		/* Build Humidity topic */
 	struct _VarSubstitution humvslookup[] = {
-		{ "%FIGURE%", "Humidity" },	/* MUST BE THE 1ST VARIABLE */
-		{ NULL }
+		{ .var = "%FIGURE%", .val = "Humidity" },	/* MUST BE THE 1ST VARIABLE */
+		{ .var = NULL }
 	};
 	init_VarSubstitution( humvslookup );
 	const char *humtopic = replaceVar( s->section.topic, humvslookup );

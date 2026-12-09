@@ -49,6 +49,7 @@ enum {
  * @return array of custom figures
  */
 static int publishCustomFiguresDummy(struct Section *asection){
+	(void)asection;	/* unused without Lua */
 #ifdef LUA
 	if(mod_Lua){
 		struct section_dummy *s = (struct section_dummy *)asection;

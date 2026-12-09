@@ -22,10 +22,10 @@
 	 * Lookup table to applicate on all configuration files
 	 * ***/
 
-struct _VarSubstitution vslookup[] = {
-	{ "%ClientID%", NULL },
-	{ "%Hostname%", NULL },
-	{ NULL }
+struct _VarSubstitution vslookup[] = {	/* other fields are initialised by init_VarSubstitution() */
+	{ .var = "%ClientID%", .val = NULL },
+	{ .var = "%Hostname%", .val = NULL },
+	{ .var = NULL }
 };
 
 
@@ -38,6 +38,7 @@ struct module_Core {
 } mod_Core;
 
 static enum RC_readconf mc_readconf(uint8_t mid, const char *l, struct Section **section ){
+	(void)mid;	/* unused : imposed by readconf()'s API */
 	const char *arg;
 
 	if((arg = striKWcmp(l,"ClientID="))){

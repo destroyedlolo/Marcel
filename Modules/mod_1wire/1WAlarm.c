@@ -98,20 +98,20 @@ static void processProbe( struct section_1wAlarm *s){
 	 * Slave thread to scan Alert directory
 	 * ***/
 void *scanAlertDir(void *amod){
-	struct module_1wire *mod_1wire = (struct module_1wire *)amod;
-	uint16_t sid = S1_ALRM << 8 | mod_1wire->module.module_index;
+	(void)amod;	/* unused : mod_1wire is global */
+	uint16_t sid = S1_ALRM << 8 | mod_1wire.module.module_index;
 	struct timespec next = { 0, 0 };	/* Next deadline (see waitNextTick()) */
 
 	for(;;){
 		struct dirent *de;
-		DIR *d = opendir( mod_1wire->OwAlarm );
+		DIR *d = opendir( mod_1wire.OwAlarm );
 		if( !d ){
-			mod_1wire->alarm_in_error = true;
-			publishLog(mod_1wire->OwAlarmKeep ? 'E' : 'F', "[1-wire Alarm] : %s", strerror(errno));
-			if(!mod_1wire->OwAlarmKeep)
+			mod_1wire.alarm_in_error = true;
+			publishLog(mod_1wire.OwAlarmKeep ? 'E' : 'F', "[1-wire Alarm] : %s", strerror(errno));
+			if(!mod_1wire.OwAlarmKeep)
 				pthread_exit(0);
 		} else {
-			mod_1wire->alarm_in_error = false;
+			mod_1wire.alarm_in_error = false;
 			while(( de = readdir(d) )){
 				if( de->d_type == 4 && *de->d_name != '.' ){	/* 4 : directory */
 					publishLog('T', "%s : in alert", de->d_name);
@@ -127,7 +127,7 @@ void *scanAlertDir(void *amod){
 			closedir(d);
 		}
 
-		waitNextTick(&next, mod_1wire->OwAlarmSample);
+		waitNextTick(&next, mod_1wire.OwAlarmSample);
 	}
 }
 
@@ -135,21 +135,20 @@ void *scanAlertDir(void *amod){
 	 * Startup of 1-wire alarm driven probe
 	 * ***/
 void start1WAlarm( uint8_t mid ){
-	struct module_1wire *mod_1wire = (struct module_1wire *)modules[mid];
 	uint16_t sid = (S1_ALRM << 8) | mid;	/* Alarm sectionID */
 
-	if(!mod_1wire->alarm_in_use){
+	if(!mod_1wire.alarm_in_use){
 		publishLog('W', "[mod_1wire] No alarm defined");
 		return;
 	}
 		
 		/* Sanity checks */
-	if(!mod_1wire->OwAlarm){
+	if(!mod_1wire.OwAlarm){
 		publishLog('F', "[mod_1wire] 1wire-Alarm-directory must be set. Dying ...");
 		exit(EXIT_FAILURE);
 	}
 
-	if(mod_1wire->OwAlarmSample <= 0){
+	if(mod_1wire.OwAlarmSample <= 0){
 		publishLog('F', "[mod_1wire] 1wire-Alarm-sample can't be <= 0. Dying ...");
 		exit(EXIT_FAILURE);
 	}
@@ -227,7 +226,7 @@ void start1WAlarm( uint8_t mid ){
 		exit(EXIT_FAILURE);
 	}
 
-	if(pthread_create( &(mod_1wire->thread), &thread_attr, scanAlertDir, mod_1wire)){	/* returns an error number, not -1 */
+	if(pthread_create( &(mod_1wire.thread), &thread_attr, scanAlertDir, NULL)){	/* returns an error number, not -1 */
 		publishLog('F', "Can't create 1-wire alert reader thread");
 		exit(EXIT_FAILURE);
 	}

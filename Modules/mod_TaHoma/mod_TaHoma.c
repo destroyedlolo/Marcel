@@ -385,13 +385,18 @@ static bool so_processAcCommand(struct Section *asec, const char *topic, char *p
 			publishLog('E', "[%s] payload rejected : '\"', '\\' and control characters are not allowed", s->device.section.uid);
 			ret = false;
 		} else if(ret){	/* Running the request */
-			const char *cmd = 
-"{\"label\":\"Marcel\","
-"\"actions\":["
-"{\"commands\":["
-"{\"name\":\"%s\","				/* Command to be launched */
-"\"parameters\":[ %c%s%c ]}],"		/* "\"arg\"" or "" if no arg*/
-"\"deviceURL\":\"%s\"}]}";	/* url */
+				/* Literal format (macro) so that the compiler can check arguments */
+#define TAHOMA_CMD_JSON \
+"{\"label\":\"Marcel\"," \
+"\"actions\":[" \
+"{\"commands\":[" \
+"{\"name\":\"%s\","				/* Command to be launched */ \
+"\"parameters\":[ %c%s%c ]}],"		/* "\"arg\"" or "" if no arg*/ \
+"\"deviceURL\":\"%s\"}]}"	/* url */
+
+			if(!payload)	/* before using it */
+				payload = "";
+
 			bool num = true;	/* Numerical parameter */
 			for(const char *p = payload; *p; ++p){
 				if(!isdigit(*p)){
@@ -401,16 +406,13 @@ static bool so_processAcCommand(struct Section *asec, const char *topic, char *p
 			}
 
 			char bcmd[ 
-				strlen(cmd) +
+				strlen(TAHOMA_CMD_JSON) +
 				strlen(s->command) +
-				(payload ? strlen(payload) : 0) +
+				strlen(payload) +
 				strlen(s->device.url)
 			+ 3 ];	/* add \"\" and \0 */
 
-			if(!payload)
-				payload = "";
-
-			sprintf(bcmd, cmd, 
+			sprintf(bcmd, TAHOMA_CMD_JSON, 
 				s->command, 
 				num ? ' ':'"', payload, num ? ' ':'"',
 				s->device.url
@@ -438,6 +440,7 @@ static bool so_processAcCommand(struct Section *asec, const char *topic, char *p
 }
 
 static int publishCustomFiguresTaHoma(struct Section *asection){
+	(void)asection;	/* unused without Lua */
 #ifdef LUA
 	if(mod_Lua){
 		struct section_TaHoma *s = (struct section_TaHoma *)asection;
@@ -477,6 +480,7 @@ static void fillCustomDevice(struct section_Device *s){
 #endif
 
 static int publishCustomFiguresTaHomaProbe(struct Section *asection){
+	(void)asection;	/* unused without Lua */
 #ifdef LUA
 	if(mod_Lua){
 		struct section_Probe *s = (struct section_Probe *)asection;
@@ -488,6 +492,7 @@ static int publishCustomFiguresTaHomaProbe(struct Section *asection){
 }
 
 static int publishCustomFiguresTaHomaCommand(struct Section *asection){
+	(void)asection;	/* unused without Lua */
 #ifdef LUA
 	if(mod_Lua){
 		struct section_AcCommand *s = (struct section_AcCommand *)asection;
@@ -636,23 +641,23 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 				if(!f)
 					perror(arg);
 				else {
-					char *l = NULL;
+					char *tline = NULL;
 					size_t len = 0;
 				
-					if(getline(&l, &len, f) != -1){
-						char *c = strchr(l, '\n');	// Remove leading CR
+					if(getline(&tline, &len, f) != -1){
+						char *c = strchr(tline, '\n');	// Remove leading CR
 						if(c)
 							*c = 0;
 
-							/* Theoretically, we should use 'l' as it is
+							/* Theoretically, we should use 'tline' as it is
 							 * strdup() it decouples the implementation of
 							 * getline() with our application.
 							 */
-						(*(struct section_TaHoma **)section)->token = strdup(l);
+						(*(struct section_TaHoma **)section)->token = strdup(tline);
 					}
 
-					if(l)
-						free(l);
+					if(tline)
+						free(tline);
 
 					fclose(f);
 				}

@@ -147,6 +147,7 @@ static bool getBooleanFromStack(int idx){
 }
 
 static enum RC_readconf ml_readconf(uint8_t mid, const char *l, struct Section **section ){
+	(void)mid;	/* unused : imposed by readconf()'s API */
 	const char *arg;
 
 	if((arg = striKWcmp(l,"UserFuncScript="))){	/* script to load */
@@ -215,6 +216,7 @@ static void clean_lua(void){
 }
 
 static void ml_postconfInit( uint8_t mid ){
+	(void)mid;	/* unused : imposed by postconfInit()'s API */
 	if(mod_Lua->scripts){
 		if(cfg.verbose){
 			lua_pushinteger(mod_Lua->L, 1 );

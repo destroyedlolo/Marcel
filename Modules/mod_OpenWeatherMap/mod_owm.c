@@ -22,6 +22,7 @@
 struct module_owm mod_owm;
 
 static int publishCustomFiguresOWM(struct Section *asection){
+	(void)asection;	/* unused without Lua */
 #ifdef LUA
 	if(mod_Lua){
 		struct section_OWMQuery *s = (struct section_OWMQuery *)asection;

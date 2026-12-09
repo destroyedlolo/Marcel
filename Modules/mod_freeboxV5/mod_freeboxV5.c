@@ -43,6 +43,7 @@ enum {
 };
 
 static int publishCustomFiguresFbV5(struct Section *asection){
+	(void)asection;	/* unused without Lua */
 #ifdef LUA
 	if(mod_Lua){
 		struct section_freeboxV5 *s = (struct section_freeboxV5 *)asection;

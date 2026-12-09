@@ -103,6 +103,7 @@ static void gend2alrm(struct Section *sec){
 }
 
 static int publishCustomFiguresFFV(struct Section *asection){
+	(void)asection;	/* unused without Lua */
 #ifdef LUA
 	if(mod_Lua){
 		struct section_FFV *s = (struct section_FFV *)asection;
@@ -132,6 +133,7 @@ static int publishCustomFiguresFFV(struct Section *asection){
 }
 
 static int publishCustomFigures1WAlrm(struct Section *asection){
+	(void)asection;	/* unused without Lua */
 #ifdef LUA
 	if(mod_Lua){
 		struct section_1wAlarm *s = (struct section_1wAlarm *)asection;

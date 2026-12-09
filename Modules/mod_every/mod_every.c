@@ -39,6 +39,7 @@ enum {
  * ***/
 
 static int publishCustomFiguresEvery(struct Section *asection){
+	(void)asection;	/* unused without Lua */
 #ifdef LUA
 	if(mod_Lua){
 		struct section_every *s = (struct section_every *)asection;
@@ -60,6 +61,7 @@ static int publishCustomFiguresEvery(struct Section *asection){
 }
 
 static int publishCustomFiguresAt(struct Section *asection){
+	(void)asection;	/* unused without Lua */
 #ifdef LUA
 	if(mod_Lua){
 		struct section_at *s = (struct section_at *)asection;
@@ -162,13 +164,13 @@ static void waitNextQuery( struct Section *s, bool first, bool runIfOver ){
 
 	if(first){	/* First time we're running */
 		if( s->immediate || 
-			( h*60 + m <= tmt.tm_hour * 60 + tmt.tm_min && runIfOver ) /* Overdue */
+			( (int)(h*60 + m) <= tmt.tm_hour * 60 + tmt.tm_min && runIfOver ) /* Overdue */
 		)
 			return;	/* No need to wait */
 	}
 
 		/* waiting */
-	if(h*60 + m <= tmt.tm_hour * 60 + tmt.tm_min)	/* We have to wait until the next day */
+	if((int)(h*60 + m) <= tmt.tm_hour * 60 + tmt.tm_min)	/* We have to wait until the next day */
 		tmt.tm_hour = h + 24;
 	else
 		tmt.tm_hour = h;
