@@ -67,11 +67,7 @@
 
 struct Config cfg;
 
-#ifdef LUA
-struct module_Lua *mod_Lua;
-#else
-void *mod_Lua;
-#endif
+struct module_Lua *mod_Lua = NULL;	/* see Marcel.h */
 
 	/* ***
 	 * Read configuration directory
@@ -219,8 +215,26 @@ static void read_configuration( const char *dir, uint8_t level ){
 	 * Notez-bien : only straight strings are supported for topic and payload
 	 */
 static int msgarrived(void *actx, char *topic, int tlen, MQTTClient_message *msg){
-		/* format payload */
-	char payload[msg->payloadlen + 1];
+		/* format payload
+		 * - copied as paho's buffer has no room for the final '\0'
+		 * - on the heap : on the stack, a large message (MQTT allows up to
+		 *   256 MB) would overflow the thread's stack. The size of the messages
+		 *   has to be limited at broker level (see README).
+		 */
+	if(msg->payloadlen < 0){	/* Can't happen, but ... */
+		MQTTClient_freeMessage(&msg);
+		MQTTClient_free(topic);
+		return 1;
+	}
+
+	char *payload = malloc((size_t)msg->payloadlen + 1);
+	if(!payload){
+		publishLog('E', "Message on '%s' ignored : no memory for %d bytes", topic, msg->payloadlen);
+
+		MQTTClient_freeMessage(&msg);
+		MQTTClient_free(topic);
+		return 1;	/* Processed : otherwise, paho would redeliver it */
+	}
 	memcpy(payload, msg->payload, msg->payloadlen);
 	payload[msg->payloadlen] = 0;
 
@@ -244,6 +258,7 @@ static int msgarrived(void *actx, char *topic, int tlen, MQTTClient_message *msg
 	}
 
 		/* Clean messages */
+	free(payload);
 	MQTTClient_freeMessage(&msg);
 	MQTTClient_free(topic);
 	return 1;

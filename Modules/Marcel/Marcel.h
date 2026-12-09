@@ -74,12 +74,15 @@ extern const char *getSubstitutionVar( struct _VarSubstitution *lookup, const ch
 	 * Utilities
 	 * **/
 
-	/* As Lua is used in EVERY module, this pointer is defined globally */
-#ifdef LUA
+	/* As Lua is used in EVERY module, this pointer is defined globally.
+	 * - NULL if mod_Lua is not loaded
+	 * - set by mod_Lua's InitModule() : mod_Lua has to be loaded before
+	 *   modules using it in their own InitModule()
+	 * Its type doesn't depend on LUA (the core is built without -DLUA) :
+	 * struct module_Lua's content is only known by files including mod_Lua.h
+	 */
+struct module_Lua;
 extern struct module_Lua *mod_Lua;
-#else
-extern void *mod_Lua;
-#endif
 
 	/* Let the compiler check publishLog()'s arguments as printf()'s ones
 	 * (catches format strings coming from outside, like Lua's Log())

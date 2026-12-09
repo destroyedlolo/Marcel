@@ -42,10 +42,7 @@ void *processFFV(void *actx){
 	s->common.failfuncid = LUA_REFNIL;
 #ifdef LUA
 			/* Handle Lua functions */
-	struct module_Lua *mod_Lua = NULL;
-	uint8_t mod_Lua_id = findModuleByName("mod_Lua");	/* Is mod_Lua loaded ? */
-	if(mod_Lua_id != MODULE_NOT_FOUND){
-		mod_Lua = (struct module_Lua *)modules[mod_Lua_id];
+	if(mod_Lua){	/* Is mod_Lua loaded ? (global pointer, see Marcel.h) */
 		if(s->common.section.funcname){	/* if an user function defined ? */
 			if( (s->common.section.funcid = mod_Lua->findUserFunc(s->common.section.funcname)) == LUA_REFNIL ){
 				publishLog('E', "[%s] configuration error : user function \"%s\" is not defined. This thread is dying.", s->common.section.uid, s->common.section.funcname);
