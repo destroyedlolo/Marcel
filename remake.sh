@@ -50,10 +50,8 @@ BUILD_METEOOWM=1
 BUILD_TAHOMA=1
 
 # Freebox v4/v5 figures
+# Historic : not tested anymore
 # BUILD_FREEBOXV5=1
-
-# FreeboxOS figures
-# BUILD_FREEBOXOS=1
 
 # RFXcom handling
 BUILD_RFXTRX=1
@@ -96,7 +94,7 @@ set -e
 
 echo -e "\nSet build options\n=================\n"
 
-CFLAGS="-Wall -O2 -fPIC"
+CFLAGS="-Wall -O2 -fPIC -Wextra -Wformat=2 -Wshadow"
 RDIR=$( pwd )
 
 if [ ${BUILD_LUA+x} ]; then
@@ -135,7 +133,7 @@ else
 fi
 
 # Enable JSon-c for modules having to handle Json data as well as curl
-if [[ -n "${BUILD_METEOOWM+x}" && -n "${BUILD_TAHOMA+x}" && -n "${BUILD_ALERT+x}" ]]; then
+if [[ -n "${BUILD_METEOOWM+x}" || -n "${BUILD_TAHOMA+x}" || -n "${BUILD_ALERT+x}" ]]; then
 	JSON="\$(shell pkg-config --cflags json-c ) -DUSE_CURL"
 	JSONLIB="\$(shell pkg-config --libs json-c ) -lcurl"
 else
