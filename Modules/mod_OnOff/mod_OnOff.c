@@ -72,7 +72,7 @@ static bool processMsg(const char *topic, char *payload){
 		return true;
 	} else if((sid = striKWcmp(topic, mod_OnOff.NNtopic))){
 		uint8_t mod_alertID = findModuleByName("mod_alert");
-		if(mod_alertID != (uint8_t)-1)
+		if(mod_alertID != MODULE_NOT_FOUND)
 			((struct module_alert *)modules[mod_alertID])->namedNNDisable(*sid, disable);
 		else
 			publishLog('W', "[OnOff] mod_alarm is not loaded, Named Notification request ignored");

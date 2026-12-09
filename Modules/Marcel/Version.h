@@ -66,7 +66,7 @@
 #ifndef MARCEL_VERSION_H
 #define MARCEL_VERSION_H
 
-#define MARCEL_VERSION "9.0000"	/* Need to stay numerique as exposed to Lua 
+#define MARCEL_VERSION "9.0001"	/* Need to stay numerique as exposed to Lua 
 							 * VV.SSMM :
 							 * 	VV - Version
 							 * 	SS - SubVersion

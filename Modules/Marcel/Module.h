@@ -21,6 +21,14 @@
 	 */
 #define MAX_MODULES	24
 
+	/* Returned by findModuleByName() when the module is not loaded.
+	 * As indexes go from 0 to MAX_MODULES-1, it can't collide with
+	 * a valid index as long as MAX_MODULES <= 255.
+	 */
+#define MODULE_NOT_FOUND	((uint8_t)-1)
+
+_Static_assert(MAX_MODULES <= 255, "MAX_MODULES must be <= 255 : 255 is MODULE_NOT_FOUND");
+
 	/* Return code of readconf() callback */
 enum RC_readconf {
 	REJECTED = 0,	/* The module doesn't recognize the directive */

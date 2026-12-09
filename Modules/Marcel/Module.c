@@ -52,7 +52,7 @@ void acceptSectionDirective( struct Section *section, const char *directive ){
  * @brief Search for a module
  *
  * @param name Name of the module we are looking for
- * @return uid of this module (-1 if not found)
+ * @return uid of this module (MODULE_NOT_FOUND if not found)
  */
 uint8_t findModuleByName(const char *name){
 	int h = chksum(name);
@@ -62,7 +62,7 @@ uint8_t findModuleByName(const char *name){
 			return i;
 	}
 
-	return (uint8_t)-1;	/* Not found */
+	return MODULE_NOT_FOUND;
 }
 
 
@@ -86,7 +86,7 @@ void initModule( struct Module *mod, const char *name){
  * Add it in the list of known modules
  */
 void registerModule( struct Module *mod ){
-	if(findModuleByName(mod->name) != (uint8_t)-1){
+	if(findModuleByName(mod->name) != MODULE_NOT_FOUND){
 		publishLog('F', "Module '%s' is already loaded", mod->name);
 		exit(EXIT_FAILURE);
 	}

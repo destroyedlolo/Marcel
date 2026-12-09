@@ -44,7 +44,7 @@ void *processFFV(void *actx){
 			/* Handle Lua functions */
 	struct module_Lua *mod_Lua = NULL;
 	uint8_t mod_Lua_id = findModuleByName("mod_Lua");	/* Is mod_Lua loaded ? */
-	if(mod_Lua_id != (uint8_t)-1){
+	if(mod_Lua_id != MODULE_NOT_FOUND){
 		mod_Lua = (struct module_Lua *)modules[mod_Lua_id];
 		if(s->common.section.funcname){	/* if an user function defined ? */
 			if( (s->common.section.funcid = mod_Lua->findUserFunc(s->common.section.funcname)) == LUA_REFNIL ){

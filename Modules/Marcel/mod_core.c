@@ -127,7 +127,7 @@ static enum RC_readconf mc_readconf(uint8_t mid, const char *l, struct Section *
 			exit(EXIT_FAILURE);
 		}
 
-		if(findModuleByName(arg) == (uint8_t)-1){
+		if(findModuleByName(arg) == MODULE_NOT_FOUND){
 #ifdef DEBUG
 			if(cfg.debug)
 				publishLog('C', "\tConfiguration file ignored : '%s' plug-in not loaded", arg);

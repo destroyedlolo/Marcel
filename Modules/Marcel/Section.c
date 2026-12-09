@@ -68,7 +68,7 @@ void SectionError(struct Section *s, bool v){
 		publishSectionStatus(s);
 
 		uint8_t mod_alertID = findModuleByName("mod_alert");
-		if(mod_alertID != (uint8_t)-1)
+		if(mod_alertID != MODULE_NOT_FOUND)
 			((struct module_alert *)modules[mod_alertID])->sentAlertsCounter();
 	}
 }
