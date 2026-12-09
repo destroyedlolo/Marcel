@@ -153,6 +153,11 @@ void initSection( struct Section *section, int8_t module_id, uint8_t section_id,
 	assert( section );
 	assert( name );	/* as most of the time allocated by a strdup() */
 
+	if(!isValidName(*name == '$' ? name+1 : name)){
+		publishLog('F', "Invalid section name '%s' (allowed : [A-Za-z0-9_.-])", name);
+		exit(EXIT_FAILURE);
+	}
+
 	section->id = section_id << 8 | module_id;
 	section->kind = akind;
 	section->uid = name;

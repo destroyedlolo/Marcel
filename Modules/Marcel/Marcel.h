@@ -79,6 +79,7 @@ extern void *mod_Lua;
 #endif
 
 extern void publishLog( char l, const char *msg, ...);
+extern bool isValidName(const char *name);
 extern const char *striKWcmp( const char *s, const char *kw );
 extern char *removeLF(char *s);
 extern int chksum(const char *s);

@@ -21,6 +21,11 @@ void execOSCmd(const char *cmd, const char *id, const char *msg){
 	if(!p)
 		return;
 
+	if(strstr(cmd, "%t%") && !isValidName(id)){
+		publishLog('E', "OSCmd : invalid title \"%s\" (allowed : [A-Za-z0-9_.-])", id);
+		return;
+	}
+
 	while((p = strstr(p, "%t%"))){
 		nbre++;
 		p += 3;	/* add '%t%' length */

@@ -14,6 +14,36 @@
 #include <stdlib.h>
 #include <assert.h>
 
+
+/**
+ * @brief Check if a name only contains [A-Za-z0-9_.-]
+ *
+ * Character classes are tested explicitly (no isalnum()) so that the
+ * result doesn't depend on the locale.
+ *
+ * @param name string to check
+ * @return true if the name is non-empty and only made of allowed characters
+ */
+bool isValidName(const char *name){
+	if(!name || !*name)
+		return false;
+
+	if(*name == '-')
+		return false;
+
+	for(const char *p = name; *p; p++){
+		if(!(
+			(*p >= 'A' && *p <= 'Z') ||
+			(*p >= 'a' && *p <= 'z') ||
+			(*p >= '0' && *p <= '9') ||
+			*p == '_' || *p == '.' || *p == '-'
+		))
+			return false;
+	}
+
+	return true;
+}
+
 /**
  * @brief compares a string against a keyword
  *
