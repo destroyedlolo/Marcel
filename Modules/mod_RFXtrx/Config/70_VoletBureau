@@ -2,11 +2,19 @@ Needs=mod_RFXtrx
 
 *RTSCmd=Volet Bureau
 
+# Transceiver to use
+# (optional if only one transceiver is defined)
+	RFXtrx=MyRFXtrx
+
 #identifier of the device
 	ID=0x00509401
 
 #Topic on which we will receive command
 	Topic=maison/Volet/Buro
+
+# Lua acceptance function (needs mod_Lua)
+# returning false cancels the command
+#	Func=AcceptShutterCommand
 
 #	Disabled
 #	DoNotSimulate

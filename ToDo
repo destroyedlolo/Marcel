@@ -28,3 +28,34 @@ Tests DoNotSimulate
 TaHoma : 
 - lua function
 - RandomizeProbes
+
+--- 
+
+RFXTrx
+
+Vérifier que D2 accepte les espaces dans les identifiants (RTSCmd_Volet Bureau). Sinon, mettre getFqID() entre guillemets dans les gend2.
+
+Lot 1a : supprimer le SDK RFXCOM
+
+Remplacer RFXtrx.h (1 976 lignes) par un RFXproto.h d'une quarantaine de lignes, avec tes propres noms et commentaires.
+Construire les trames octet par octet (uint8_t frame[]) au lieu de l'union RBUF : plus de dépendance à IS_BIG_ENDIAN.
+Validation sans matériel : comparer les trames de l'ancien et du nouveau code sur l'émulateur Python. Les octets doivent être identiques.
+
+Lot 1b : fiabiliser la communication
+
+Garder le port série ouvert (aujourd'hui il est ouvert et fermé à chaque commande), avec réouverture automatique après une erreur ou un débranchement.
+Vérifier l'accusé de réception : type 0x02/0x01, même seqnbr, code ACK/NAK. Les valeurs (0 = OK, 1 = OK retardé, 2–3 = NAK) sont à confirmer dans la doc RFXCOM.
+Un seqnbr incrémenté par transceiver (toujours 0 aujourd'hui).
+Ne plus démarrer le récepteur (cmdStartRec) tant que la réception n'est pas gérée.
+Tests : émulateur (ACK, NAK, silence, débranchement), puis essai réel.
+
+Lot 3b : ne plus bloquer le thread MQTT
+
+Un thread et une file d'attente par transceiver : processMsg() dépose la commande, le thread l'envoie et met à jour SectionError().
+À faire après 1b, pour ne pas réécrire deux fois les entrées/sorties série.
+
+En option, plus tard
+
+La réception : publier sur MQTT les trames des sondes 433 MHz. C'est facile une fois 1b et 3b faits.
+Lire la version du firmware dans la réponse GET STATUS et l'exposer (log, getCustomFigures()).
+Une méthode Lua pour envoyer une commande (RTSCmd:Send("Up")).
