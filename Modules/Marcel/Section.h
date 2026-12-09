@@ -67,7 +67,7 @@ extern struct Section *sections,	/* First section */
 					*last_section;	/* the last one */
 
 extern struct Section *findSectionByName(const char *name);
-extern void initSection(struct Section *sec, int8_t module_id, uint8_t section_id, const char *name, const char *kind);
+extern void initSection(struct Section *sec, uint8_t module_id, uint8_t section_id, const char *name, const char *kind);
 extern void SectionOnOff(struct Section *, bool);
 extern void SectionError(struct Section *, bool);
 extern void publishSectionStatus(struct Section *);

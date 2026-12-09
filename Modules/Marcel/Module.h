@@ -19,7 +19,7 @@
 	 * This value may have to be increased when new modules are added to Marcel ...
 	 * up to 255. 
 	 */
-#define MAX_MODULES	16
+#define MAX_MODULES	24
 
 	/* Return code of readconf() callback */
 enum RC_readconf {

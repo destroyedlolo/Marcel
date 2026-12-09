@@ -149,7 +149,7 @@ const char *getFqID(struct Section *s){
  * @param name Section's name (its pointer is only copied)
  * @param kind clear text for section kind
  */
-void initSection( struct Section *section, int8_t module_id, uint8_t section_id, const char *name, const char *akind){
+void initSection( struct Section *section, uint8_t module_id, uint8_t section_id, const char *name, const char *akind){
 	assert( section );
 	assert( name );	/* as most of the time allocated by a strdup() */
 
