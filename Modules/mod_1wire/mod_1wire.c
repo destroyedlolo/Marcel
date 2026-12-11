@@ -30,10 +30,16 @@
  * The section's name is used as alert identifier (and not its topic)
  * as it is a valid title for OSCmd='s %t% (no '/').
  *
+ * Published only once : not repeated while the probe stays unreachable
+ * (cleared by publishOwRecovery()).
+ *
  * @param s probe's section
  * @param emsg error message
  */
 void publishOwError(struct OwCommon *s, const char *emsg){
+	if(s->alerted)	/* Already raised */
+		return;
+
 	char topic[MAXLINE];
 	if(snprintf(topic, sizeof(topic), "Alert/%s", s->section.uid) >= (int)sizeof(topic)){
 		publishLog('E', "[%s] Name too long : alert not raised", s->section.uid);

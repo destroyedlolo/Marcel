@@ -63,6 +63,7 @@ When the probe's file can't be opened, an alert is also raised through **mod_ale
 - topic : `Alert/<section's name>`
 - payload : `S<file> : <error>`
 
+The alert is published only once, not at every failed attempt.
 It is cleared (payload `Reachable again : <file>`) as soon as the file can be opened again.
 
 Error condition is exposed to Lua by the **FFV:inError()** and **1WAlarm:inError()** methods.
