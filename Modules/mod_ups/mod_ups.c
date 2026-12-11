@@ -148,10 +148,10 @@ void *process_UPS(void *actx){
 								publishLog('W', "[%s] %s : unexpected result '%s'", ctx->section.uid, v->name, l);
 							else {
 								ps++; *pe++ = 0;	/* Extract only the result */
-								assert(pe - l + strlen(ctx->section.topic) + strlen(v->name) + 2 < MAXLINE ); /* ensure there is enough place for the topic name */
-								sprintf( pe, "%s/%s", ctx->section.topic, v->name );
-								mqttpublish( cfg.client, pe, strlen(ps), ps, ctx->section.retained );
-								publishLog('T', "[%s] UPS : %s -> '%s'", ctx->section.uid, pe, ps);
+								char topic[ strlen(ctx->section.topic) + strlen(v->name) + 2 ];	/* + '/' + 0 */
+								sprintf( topic, "%s/%s", ctx->section.topic, v->name );
+								mqttpublish( cfg.client, topic, strlen(ps), ps, ctx->section.retained );
+								publishLog('T', "[%s] UPS : %s -> '%s'", ctx->section.uid, topic, ps);
 							}
 						}
 					}

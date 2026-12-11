@@ -62,7 +62,7 @@ Arguments :
 * **desc=**, **ecom=**, **group=** D2 documentation
 
 > [!NOTE]
-> Section names can only contain `A-Z a-z 0-9 _ . -` and single spaces (no word may start with `-`).
+> Section names can only contain `A-Z a-z 0-9 _ . -`, accented letters (UTF-8) and single spaces (no word may start with `-`).
 
 # Usage
 

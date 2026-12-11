@@ -18,7 +18,8 @@
 
 
 /**
- * @brief Check if a name only contains [A-Za-z0-9_.-] and single spaces
+ * @brief Check if a name only contains [A-Za-z0-9_.-], accented (non ASCII)
+ * characters and single spaces
  *
  * Words are separated by a single space. To stay harmless when used
  * in a shell command (%t% of OSCmd=) :
@@ -28,12 +29,48 @@
  * Even so, a name with spaces has to be quoted in a shell command
  * (otherwise, it is split in several arguments).
  *
+ * Non ASCII characters (é, à, ç, ...) must be valid UTF-8 : they are not special
+ * for the shell nor for MQTT. Control characters and the no-break space
+ * (U+0080 to U+00A0) are refused.
+ *
  * Character classes are tested explicitly (no isalnum()) so that the
  * result doesn't depend on the locale.
  *
  * @param name string to check
  * @return true if the name is non-empty and only made of allowed characters
  */
+	/* Length of the valid UTF-8 non ASCII character starting at p
+	 * (code point >= U+00A1), 0 if invalid
+	 */
+static int utf8CharLen(const unsigned char *p){
+	unsigned int cp;
+	int len;
+
+	if(*p >= 0xC2 && *p <= 0xDF){
+		cp = *p & 0x1F; len = 2;
+	} else if(*p >= 0xE0 && *p <= 0xEF){
+		cp = *p & 0x0F; len = 3;
+	} else if(*p >= 0xF0 && *p <= 0xF4){
+		cp = *p & 0x07; len = 4;
+	} else	/* ASCII, continuation byte or invalid lead byte */
+		return 0;
+
+	for(int i = 1; i < len; i++){
+		if((p[i] & 0xC0) != 0x80)	/* also stops on the final '\0' */
+			return 0;
+		cp = (cp << 6) | (p[i] & 0x3F);
+	}
+
+	if(	(len == 3 && cp < 0x800) ||		/* overlong */
+		(len == 4 && (cp < 0x10000 || cp > 0x10FFFF)) ||
+		(cp >= 0xD800 && cp <= 0xDFFF) ||	/* UTF-16 surrogates */
+		cp <= 0xA0							/* C1 controls and no-break space */
+	)
+		return 0;
+
+	return len;
+}
+
 bool isValidName(const char *name){
 	if(!name || !*name)
 		return false;
@@ -45,6 +82,14 @@ bool isValidName(const char *name){
 		if(*p == ' '){
 			if(p[1] == ' ' || p[1] == '\0' || p[1] == '-')	/* double, trailing or option-like word */
 				return false;
+			continue;
+		}
+
+		if((unsigned char)*p >= 0x80){	/* Accented character */
+			int len = utf8CharLen((const unsigned char *)p);
+			if(!len)
+				return false;
+			p += len - 1;
 			continue;
 		}
 

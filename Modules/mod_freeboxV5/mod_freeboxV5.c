@@ -23,6 +23,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <assert.h>
+#include <stdarg.h>
 #include <errno.h>
 
 #include <sys/types.h>
@@ -58,6 +59,34 @@ static int publishCustomFiguresFbV5(struct Section *asection){
 	} else
 #endif
 	return 0;
+}
+
+	/* Value at "off" in the line or "" if the line is too short
+	 * (otherwise sscanf() would read the remaining of a previous line)
+	 */
+static const char *field(const char *l, size_t off){
+	return strlen(l) > off ? l+off : "";
+}
+
+	/* Publish a figure under the section's topic */
+static void fbxPublish(struct section_freeboxV5 *ctx, const char *name, const char *fmt, ...) PRINTF_LIKE(3, 4);
+static void fbxPublish(struct section_freeboxV5 *ctx, const char *name, const char *fmt, ...){
+	char topic[ strlen(ctx->section.topic) + strlen(name) + 2 ];	/* + '/' + 0 */
+	sprintf(topic, "%s/%s", ctx->section.topic, name);
+
+	char val[64];
+	va_list ap;
+	va_start(ap, fmt);
+	int n = vsnprintf(val, sizeof(val), fmt, ap);
+	va_end(ap);
+
+	if(n < 0 || (size_t)n >= sizeof(val)){
+		publishLog('E', "[%s] %s : value too long, not published", ctx->section.uid, topic);
+		return;
+	}
+
+	mqttpublish( cfg.client, topic, n, val, ctx->section.retained );
+	publishLog('T', "FreeboxV5 : %s -> %s", topic, val);
 }
 
 static void *process_freeboxV5(void *actx){
@@ -114,161 +143,85 @@ static void *process_freeboxV5(void *actx){
 					inerror = false;
 
 					if(strstr(l, "ATM")){
-						int u, d, lm;
-						if(sscanf(l+25,"%d", &d) != 1) d=-1;
-						if(sscanf(l+44,"%d", &u) != 1) u=-1;
+						int u, d;
+						if(sscanf(field(l, 25),"%d", &d) != 1) d=-1;
+						if(sscanf(field(l, 44),"%d", &u) != 1) u=-1;
 
-						lm = sprintf(l, "%s/DownloadATM", ctx->section.topic) + 2;
-						assert( lm+1 < MAXLINE-10 );	/* Enough space for the response ? */
-						sprintf( l+lm, "%d", d );
-						mqttpublish( cfg.client, l, strlen(l+lm), l+lm, ctx->section.retained );
-						publishLog('T', "FreeboxV5 : %s -> %s", l, l+lm);
+						fbxPublish(ctx, "DownloadATM", "%d", d);
 
-						lm = sprintf(l, "%s/UploadATM", ctx->section.topic) + 2;
-						assert( lm+1 < MAXLINE-10 );	/* Enough space for the response ? */
-						sprintf( l+lm, "%d", u );
-						mqttpublish( cfg.client, l, strlen(l+lm), l+lm, ctx->section.retained );
-						publishLog('T', "FreeboxV5 : %s -> %s", l, l+lm);
+						fbxPublish(ctx, "UploadATM", "%d", u);
 					} else if(striKWcmp(l, "  Marge de bruit")){
 						float u, d; 
-						int lm;
 
-						if(sscanf(l+25,"%f", &d) != 1) d = -1;
-						if(sscanf(l+44,"%f", &u) != 1) u = -1;
+						if(sscanf(field(l, 25),"%f", &d) != 1) d = -1;
+						if(sscanf(field(l, 44),"%f", &u) != 1) u = -1;
 
-						lm = sprintf(l, "%s/DownloadMarge", ctx->section.topic) + 2;
-						assert( lm+1 < MAXLINE-10 );	/* Enough space for the response ? */
-						sprintf( l+lm, "%.2f", d );
-						mqttpublish( cfg.client, l, strlen(l+lm), l+lm, ctx->section.retained );
-						publishLog('T', "FreeboxV5 : %s -> %s", l, l+lm);
+						fbxPublish(ctx, "DownloadMarge", "%.2f", d);
 
-						lm = sprintf(l, "%s/UploadMarge", ctx->section.topic) + 2;
-						assert( lm+1 < MAXLINE-10 );	/* Enough space for the response ? */
-						sprintf( l+lm, "%.2f", u );
-						mqttpublish( cfg.client, l, strlen(l+lm), l+lm, ctx->section.retained );
-						publishLog('T', "FreeboxV5 : %s -> %s", l, l+lm);
+						fbxPublish(ctx, "UploadMarge", "%.2f", u);
 					} else if(striKWcmp(l, "  FEC")){
 						unsigned long u, d;
-						int lm;
 
-						if(sscanf(l+25,"%lu", &d) != 1) d = -1;
-						if(sscanf(l+44,"%lu", &u) != 1) u = -1;
+						if(sscanf(field(l, 25),"%lu", &d) != 1) d = -1;
+						if(sscanf(field(l, 44),"%lu", &u) != 1) u = -1;
 
-						lm = sprintf(l, "%s/DownloadFEC", ctx->section.topic) + 2;
-						assert( lm+1 < MAXLINE-10 );	/* Enough space for the response ? */
-						sprintf( l+lm, "%lu", d );
-						mqttpublish( cfg.client, l, strlen(l+lm), l+lm, ctx->section.retained );
-						publishLog('T', "FreeboxV5 : %s -> %s", l, l+lm);
+						fbxPublish(ctx, "DownloadFEC", "%lu", d);
 
-						lm = sprintf(l, "%s/UploadFEC", ctx->section.topic) + 2;
-						assert( lm+1 < MAXLINE-10 );	/* Enough space for the response ? */
-						sprintf( l+lm, "%lu", u );
-						mqttpublish( cfg.client, l, strlen(l+lm), l+lm, ctx->section.retained );
-						publishLog('T', "FreeboxV5 : %s -> %s", l, l+lm);
+						fbxPublish(ctx, "UploadFEC", "%lu", u);
 					} else if(striKWcmp(l, "  CRC")){
 						unsigned long u, d;
-						int lm;
 
-						if(sscanf(l+25,"%lu", &d) != 1) d = -1;
-						if(sscanf(l+44,"%lu", &u) != 1) u = -1;
+						if(sscanf(field(l, 25),"%lu", &d) != 1) d = -1;
+						if(sscanf(field(l, 44),"%lu", &u) != 1) u = -1;
 
-						lm = sprintf(l, "%s/DownloadCRC", ctx->section.topic) + 2;
-						assert( lm+1 < MAXLINE-10 );	/* Enough space for the response ? */
-						sprintf( l+lm, "%lu", d );
-						mqttpublish( cfg.client, l, strlen(l+lm), l+lm, ctx->section.retained );
-						publishLog('T', "FreeboxV5 : %s -> %s", l, l+lm);
+						fbxPublish(ctx, "DownloadCRC", "%lu", d);
 
-						lm = sprintf(l, "%s/UploadCRC", ctx->section.topic) + 2;
-						assert( lm+1 < MAXLINE-10 );	/* Enough space for the response ? */
-						sprintf( l+lm, "%lu", u );
-						mqttpublish( cfg.client, l, strlen(l+lm), l+lm, ctx->section.retained );
-						publishLog('T', "FreeboxV5 : %s -> %s", l, l+lm);
+						fbxPublish(ctx, "UploadCRC", "%lu", u);
 					} else if(striKWcmp(l, "  HEC")){
 						unsigned long u, d;
-						int lm;
 
-						if(sscanf(l+25,"%lu", &d) != 1) d = -1;
-						if(sscanf(l+44,"%lu", &u) != 1) u = -1;
+						if(sscanf(field(l, 25),"%lu", &d) != 1) d = -1;
+						if(sscanf(field(l, 44),"%lu", &u) != 1) u = -1;
 
-						lm = sprintf(l, "%s/DownloadHEC", ctx->section.topic) + 2;
-						assert( lm+1 < MAXLINE-10 );	/* Enough space for the response ? */
-						sprintf( l+lm, "%lu", d );
-						mqttpublish( cfg.client, l, strlen(l+lm), l+lm, ctx->section.retained );
-						publishLog('T', "FreeboxV5 : %s -> %s", l, l+lm);
+						fbxPublish(ctx, "DownloadHEC", "%lu", d);
 
-						lm = sprintf(l, "%s/UploadHEC", ctx->section.topic) + 2;
-						assert( lm+1 < MAXLINE-10 );	/* Enough space for the response ? */
-						sprintf( l+lm, "%lu", u );
-						mqttpublish( cfg.client, l, strlen(l+lm), l+lm, ctx->section.retained );
-						publishLog('T', "FreeboxV5 : %s -> %s", l, l+lm);
+						fbxPublish(ctx, "UploadHEC", "%lu", u);
 					} else if(striKWcmp(l, "  WAN")){
-						int u, d, lm;
+						int u, d;
 
-						if(sscanf(l+40,"%d", &d) != 1) d = -1;
-						if(sscanf(l+55,"%d", &u) != 1) u = -1;
+						if(sscanf(field(l, 40),"%d", &d) != 1) d = -1;
+						if(sscanf(field(l, 55),"%d", &u) != 1) u = -1;
 
-						lm = sprintf(l, "%s/DownloadWAN", ctx->section.topic) + 2;
-						assert( lm+1 < MAXLINE-10 );	/* Enough space for the response ? */
-						sprintf( l+lm, "%d", d );
-						mqttpublish( cfg.client, l, strlen(l+lm), l+lm, ctx->section.retained );
-						publishLog('T', "FreeboxV5 : %s -> %s", l, l+lm);
+						fbxPublish(ctx, "DownloadWAN", "%d", d);
 
-						lm = sprintf(l, "%s/UploadWAN", ctx->section.topic) + 2;
-						assert( lm+1 < MAXLINE-10 );	/* Enough space for the response ? */
-						sprintf( l+lm, "%d", u );
-						mqttpublish( cfg.client, l, strlen(l+lm), l+lm, ctx->section.retained );
-						publishLog('T', "FreeboxV5 : %s -> %s", l, l+lm);
+						fbxPublish(ctx, "UploadWAN", "%d", u);
 					} else if(striKWcmp(l, "  Ethernet")){
-						int u, d, lm;
+						int u, d;
 
-						if(sscanf(l+40,"%d", &d) != 1) d = -1;
-						if(sscanf(l+55,"%d", &u) != 1) u = -1;
+						if(sscanf(field(l, 40),"%d", &d) != 1) d = -1;
+						if(sscanf(field(l, 55),"%d", &u) != 1) u = -1;
 
-						lm = sprintf(l, "%s/DownloadTV", ctx->section.topic) + 2;
-						assert( lm+1 < MAXLINE-10 );	/* Enough space for the response ? */
-						sprintf( l+lm, "%d", d );
-						mqttpublish( cfg.client, l, strlen(l+lm), l+lm, ctx->section.retained );
-						publishLog('T', "FreeboxV5 : %s -> %s", l, l+lm);
+						fbxPublish(ctx, "DownloadTV", "%d", d);
 
-						lm = sprintf(l, "%s/UploadTV", ctx->section.topic) + 2;
-						assert( lm+1 < MAXLINE-10 );	/* Enough space for the response ? */
-						sprintf( l+lm, "%d", u );
-						mqttpublish( cfg.client, l, strlen(l+lm), l+lm, ctx->section.retained );
-						publishLog('T', "FreeboxV5 : %s -> %s", l, l+lm);
+						fbxPublish(ctx, "UploadTV", "%d", u);
 					} else if(striKWcmp(l, "  USB")){
-						int u, d, lm;
+						int u, d;
 
-						if(sscanf(l+40,"%d", &d) != 1) d = -1;
-						if(sscanf(l+55,"%d", &u) != 1) u = -1;
+						if(sscanf(field(l, 40),"%d", &d) != 1) d = -1;
+						if(sscanf(field(l, 55),"%d", &u) != 1) u = -1;
 
-						lm = sprintf(l, "%s/DownloadUSB", ctx->section.topic) + 2;
-						assert( lm+1 < MAXLINE-10 );	/* Enough space for the response ? */
-						sprintf( l+lm, "%d", d );
-						mqttpublish( cfg.client, l, strlen(l+lm), l+lm, ctx->section.retained );
-						publishLog('T', "FreeboxV5 : %s -> %s", l, l+lm);
+						fbxPublish(ctx, "DownloadUSB", "%d", d);
 
-						lm = sprintf(l, "%s/UploadUSB", ctx->section.topic) + 2;
-						assert( lm+1 < MAXLINE-10 );	/* Enough space for the response ? */
-						sprintf( l+lm, "%d", u );
-						mqttpublish( cfg.client, l, strlen(l+lm), l+lm, ctx->section.retained );
-						publishLog('T', "FreeboxV5 : %s -> %s", l, l+lm);
+						fbxPublish(ctx, "UploadUSB", "%d", u);
 					} else if(striKWcmp(l, "  Switch")){
-						int u, d, lm;
+						int u, d;
 
-						if(sscanf(l+40,"%d", &d) != 1) d = -1;
-						if(sscanf(l+55,"%d", &u) != 1) u = -1;
+						if(sscanf(field(l, 40),"%d", &d) != 1) d = -1;
+						if(sscanf(field(l, 55),"%d", &u) != 1) u = -1;
 
-						lm = sprintf(l, "%s/DownloadLan", ctx->section.topic) + 2;
-						assert( lm+1 < MAXLINE-10 );	/* Enough space for the response ? */
-						sprintf( l+lm, "%d", d );
-						mqttpublish( cfg.client, l, strlen(l+lm), l+lm, ctx->section.retained );
-						publishLog('T', "FreeboxV5 : %s -> %s", l, l+lm);
+						fbxPublish(ctx, "DownloadLan", "%d", d);
 
-						lm = sprintf(l, "%s/UploadLan", ctx->section.topic) + 2;
-						assert( lm+1 < MAXLINE-10 );	/* Enough space for the response ? */
-						sprintf( l+lm, "%d", u );
-						mqttpublish( cfg.client, l, strlen(l+lm), l+lm, ctx->section.retained );
-						publishLog('T', "FreeboxV5 : %s -> %s", l, l+lm);
+						fbxPublish(ctx, "UploadLan", "%d", u);
 					}
 				}
 

@@ -20,7 +20,7 @@ In each command line, the following replacement is done :
 
 > [!IMPORTANT]
 > For security reasons, `OSCmd=` is not executed if the title contains other characters than
-> letters, digits, `_`, `.`, `-` and single spaces (and no word may start with `-`).
+> letters (accented ones too, in UTF-8), digits, `_`, `.`, `-` and single spaces (and no word may start with `-`).
 >
 > As the title may contain spaces (i.e. a section named `Marcel info`), `%t%` must be enclosed
 > in single quotes in `OSCmd=`, otherwise the shell splits it in several arguments :  

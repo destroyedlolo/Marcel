@@ -21,7 +21,7 @@ As the MQTT session is clean, retained messages are received again after a recon
 
 # Sections' name
 
-Section's names are now checked : only letters, digits, `_`, `.`, `-` and single spaces between words
+Section's names are now checked : only letters (accented ones too, in UTF-8), digits, `_`, `.`, `-` and single spaces between words
 are allowed (no leading, trailing or double space, no word starting by `-`).<br>
 Marcel refuses to start if a name is invalid.
 

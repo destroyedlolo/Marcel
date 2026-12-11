@@ -334,10 +334,10 @@ static void startNotif( uint8_t mid ){
 
 			/* Launch notification thread */
 		pthread_attr_t thread_attr;
-		int res = pthread_attr_init (&thread_attr);
-		assert(!res);
-		res = pthread_attr_setdetachstate (&thread_attr, PTHREAD_CREATE_DETACHED);
-		assert(!res);
+		if(pthread_attr_init(&thread_attr) || pthread_attr_setdetachstate(&thread_attr, PTHREAD_CREATE_DETACHED)){
+			publishLog('F', "Can't initialise inotify thread's attributes");
+			exit(EXIT_FAILURE);
+		}
 
 		if(pthread_create( &(mod_inotify.thread), &thread_attr, handleNotification, NULL)){	/* returns an error number, not -1 */
 			publishLog('F', "Can't create inotify reader thread");

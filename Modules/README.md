@@ -10,7 +10,7 @@ Leading spaces and tabulations are ignored : indentation is only for readability
 
 ### Sections' name
 
-Section's names can only contain letters, digits, `_`, `.`, `-` and single spaces between words
+Section's names can only contain letters (accented ones too, in UTF-8), digits, `_`, `.`, `-` and single spaces between words
 (no leading, trailing or double space, no word starting by `-`).<br>
 As they are used in MQTT topics and in OS commands (i.e. `%t%` of *mod_alert*), any other character is refused.
 

@@ -301,8 +301,12 @@ static pthread_mutex_t subscriptions_lock = PTHREAD_MUTEX_INITIALIZER;
  */
 int mqttsubscribe(const char *topic){
 	struct subscription *n = malloc(sizeof(struct subscription));
-	assert(n);
-	assert((n->topic = strdup(topic)));
+	if(n)
+		n->topic = strdup(topic);	/* Not inside assert() : it would disappear with NDEBUG */
+	if(!n || !n->topic){
+		publishLog('F', "mqttsubscribe() : out of memory");
+		exit(EXIT_FAILURE);
+	}
 
 	pthread_mutex_lock(&subscriptions_lock);
 	n->next = subscriptions;
@@ -640,10 +644,10 @@ int main(int ac, char **av){
 	sigaction(SIGTERM, &sa, NULL);
 
 	pthread_attr_t thread_attr;
-	int res = pthread_attr_init (&thread_attr);
-	assert(!res);
-	res = pthread_attr_setdetachstate (&thread_attr, PTHREAD_CREATE_DETACHED);
-	assert(!res);
+	if(pthread_attr_init(&thread_attr) || pthread_attr_setdetachstate(&thread_attr, PTHREAD_CREATE_DETACHED)){
+		publishLog('F', "Can't initialise threads' attributes");
+		exit(EXIT_FAILURE);
+	}
 
 	for(struct Section *s = sections; s; s = s->next){
 		uint8_t mid = s->id & 0xff;

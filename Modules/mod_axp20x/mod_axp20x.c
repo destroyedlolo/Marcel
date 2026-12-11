@@ -278,9 +278,10 @@ static void *processAXP20x(void *actx){
 				inerror = false;	/* Everything seems ok */
 				if(s->ac){
 					float volt, amp;
+					bool rderr = false;	/* i2c read error : nothing to publish */
 
-					volt = read_12bit(s, fd, 0x56, &inerror) * 0.0017f;
-					amp = read_12bit(s, fd, 0x58, &inerror) * 0.375f;
+					volt = read_12bit(s, fd, 0x56, &rderr) * 0.0017f;
+					amp = read_12bit(s, fd, 0x58, &rderr) * 0.375f;
 
 					if(cfg.verbose){
 						publishLog('I', "AXP209's ACIn Voltage : %.02f V", volt);
@@ -288,9 +289,11 @@ static void *processAXP20x(void *actx){
 						publishLog('I', "AXP209's ACIn Power   : %.02f W", volt * amp / 1000);
 					}
 
-					bool ret = true;
+					if(rderr)
+						inerror = true;
+					bool ret = !rderr;	/* Don't publish garbage */
 #ifdef LUA
-					if(mod_Lua){
+					if(ret && mod_Lua){
 						if(s->section.funcid != LUA_REFNIL){	/* if an user function defined ? */
 							mod_Lua->lockState("APX");
 							mod_Lua->pushFunctionId( s->section.funcid );
@@ -311,21 +314,21 @@ static void *processAXP20x(void *actx){
 #endif
 
 					if(ret){
-						char val[8];
+						char val[32];	/* Enough for any float, even garbage */
 
 						t[sep] = 0;
 						strcat(t, "/ac/voltage");
-						sprintf(val, "%.02f", volt);
+						snprintf(val, sizeof(val), "%.02f", volt);
 						mqttpublish(cfg.client, t, strlen(val), val, 0);
 
 						t[sep] = 0;
 						strcat(t, "/ac/current");
-						sprintf(val, "%.02f", amp);
+						snprintf(val, sizeof(val), "%.02f", amp);
 						mqttpublish(cfg.client, t, strlen(val), val, 0);
 
 						t[sep] = 0;
 						strcat(t, "/ac/power");
-						sprintf(val, "%.02f", volt * amp / 1000);
+						snprintf(val, sizeof(val), "%.02f", volt * amp / 1000);
 						mqttpublish(cfg.client, t, strlen(val), val, 0);
 					} else if(cfg.verbose)
 						publishLog('d', "[%s/AC] AXP20x : Callback rejected the data", s->section.uid);
@@ -333,9 +336,10 @@ static void *processAXP20x(void *actx){
 
 				if(s->vbus){
 					float volt, amp;
+					bool rderr = false;	/* i2c read error : nothing to publish */
 
-					volt = read_12bit(s, fd, 0x5A, &inerror) * 0.0017f;
-					amp = read_12bit(s, fd, 0x5C, &inerror) * 0.375f;
+					volt = read_12bit(s, fd, 0x5A, &rderr) * 0.0017f;
+					amp = read_12bit(s, fd, 0x5C, &rderr) * 0.375f;
 
 					if(cfg.verbose){
 						publishLog('I', "AXP209's VBus Voltage : %.02f V", volt);
@@ -343,9 +347,11 @@ static void *processAXP20x(void *actx){
 						publishLog('I', "AXP209's VBus Power   : %.02f W", volt * amp / 1000);
 					}
 
-					bool ret = true;
+					if(rderr)
+						inerror = true;
+					bool ret = !rderr;	/* Don't publish garbage */
 #ifdef LUA
-					if(mod_Lua){
+					if(ret && mod_Lua){
 						if(s->section.funcid != LUA_REFNIL){	/* if an user function defined ? */
 							mod_Lua->lockState("AXP");
 							mod_Lua->pushFunctionId( s->section.funcid );
@@ -366,34 +372,37 @@ static void *processAXP20x(void *actx){
 #endif
 
 					if(ret){
-						char val[8];
+						char val[32];	/* Enough for any float, even garbage */
 
 						t[sep] = 0;
 						strcat(t, "/vbus/voltage");
-						sprintf(val, "%.02f", volt);
+						snprintf(val, sizeof(val), "%.02f", volt);
 						mqttpublish(cfg.client, t, strlen(val), val, 0);
 
 						t[sep] = 0;
 						strcat(t, "/vbus/current");
-						sprintf(val, "%.02f", amp);
+						snprintf(val, sizeof(val), "%.02f", amp);
 						mqttpublish(cfg.client, t, strlen(val), val, 0);
 
 						t[sep] = 0;
 						strcat(t, "/vbus/power");
-						sprintf(val, "%.02f", volt * amp / 1000);
+						snprintf(val, sizeof(val), "%.02f", volt * amp / 1000);
 						mqttpublish(cfg.client, t, strlen(val), val, 0);
 					} else if(cfg.verbose)
 						publishLog('d', "[%s/VBUS] AXP20x : Callback rejected the data", s->section.uid);
 				}
 
 				if(s->ips){
-					float volt = read_12bit(s, fd, 0x7E, &inerror) * 0.0014f;
+					bool rderr = false;	/* i2c read error : nothing to publish */
+					float volt = read_12bit(s, fd, 0x7E, &rderr) * 0.0014f;
 					if(cfg.verbose)
 						publishLog('I', "AXP209's IPS Voltage : %.02f V", volt);
 				
-					bool ret = true;
+					if(rderr)
+						inerror = true;
+					bool ret = !rderr;	/* Don't publish garbage */
 #ifdef LUA
-					if(mod_Lua){
+					if(ret && mod_Lua){
 						if(s->section.funcid != LUA_REFNIL){	/* if an user function defined ? */
 							mod_Lua->lockState("AXP");
 							mod_Lua->pushFunctionId( s->section.funcid );
@@ -413,24 +422,27 @@ static void *processAXP20x(void *actx){
 #endif
 
 					if(ret){
-						char val[8];
+						char val[32];	/* Enough for any float, even garbage */
 
 						t[sep] = 0;
 						strcat(t, "/ips/voltage");
-						sprintf(val, "%.02f", volt);
+						snprintf(val, sizeof(val), "%.02f", volt);
 						mqttpublish(cfg.client, t, strlen(val), val, 0);
 					} else if(cfg.verbose)
 						publishLog('d', "[%s/IPS] AXP20x : Callback rejected the data", s->section.uid);
 				}
 
 				if(s->temperature){
-					float temp = read_12bit(s, fd, 0x5E, &inerror) * 0.1f - 144.7;
+					bool rderr = false;	/* i2c read error : nothing to publish */
+					float temp = read_12bit(s, fd, 0x5E, &rderr) * 0.1f - 144.7;
 					if(cfg.verbose)
 						publishLog('I', "AXP209's Temperature : %.02f °C", temp);
 				
-					bool ret = true;
+					if(rderr)
+						inerror = true;
+					bool ret = !rderr;	/* Don't publish garbage */
 #ifdef LUA
-					if(mod_Lua){
+					if(ret && mod_Lua){
 						if(s->section.funcid != LUA_REFNIL){	/* if an user function defined ? */
 							mod_Lua->lockState("AXP");
 							mod_Lua->pushFunctionId( s->section.funcid );
@@ -450,11 +462,11 @@ static void *processAXP20x(void *actx){
 #endif
 
 					if(ret){
-						char val[8];
+						char val[32];	/* Enough for any float, even garbage */
 
 						t[sep] = 0;
 						strcat(t, "/temperature");
-						sprintf(val, "%.02f", temp);
+						snprintf(val, sizeof(val), "%.02f", temp);
 						mqttpublish(cfg.client, t, strlen(val), val, 0);
 					} else if(cfg.verbose)
 						publishLog('d', "[%s/Temperature] AXP20x : Callback rejected the data", s->section.uid);
