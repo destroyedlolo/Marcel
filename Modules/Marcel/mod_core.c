@@ -62,10 +62,29 @@ static enum RC_readconf mc_readconf(uint8_t mid, const char *l, struct Section *
 			exit(EXIT_FAILURE);
 		}
 
-		cfg.Broker = strdup( arg );
-		assert( cfg.Broker );
+		char **n = realloc(cfg.Brokers, (cfg.nbrokers + 1) * sizeof(char *));
+		char *b = strdup( arg );
+		if(!n || !b){
+			publishLog('F', "Broker= : out of memory");
+			exit(EXIT_FAILURE);
+		}
+		cfg.Brokers = n;
+		cfg.Brokers[cfg.nbrokers++] = b;
+		cfg.Broker = cfg.Brokers[0];	/* The first one is the main broker */
+
 		if(cfg.verbose)
-			publishLog('C', "\tBroker : '%s'", cfg.Broker);
+			publishLog('C', "\tBroker : '%s'%s", b, cfg.nbrokers > 1 ? " (fallback)" : "");
+		return ACCEPTED;
+	} else if((arg = striKWcmp(l,"StatusTopic="))){
+		if(*section){
+			publishLog('F', "StatusTopic= can't be part of a section");
+			exit(EXIT_FAILURE);
+		}
+
+		cfg.StatusTopic = strdup( arg );
+		assert( cfg.StatusTopic );
+		if(cfg.verbose)
+			publishLog('C', "\tStatus topic (Last Will) : '%s'", cfg.StatusTopic);
 		return ACCEPTED;
 	} else if((arg = striKWcmp(l,"User="))){
 		if(*section){
@@ -303,6 +322,9 @@ void init_module_core(){
 	cfg.ClientID = strdup(t);
 	assert(cfg.ClientID);
 	cfg.Broker = "tcp://localhost:1883";
+	cfg.Brokers = NULL;
+	cfg.nbrokers = 0;
+	cfg.StatusTopic = NULL;
 	cfg.User = NULL;
 	cfg.Password = NULL;
 	cfg.client = NULL;

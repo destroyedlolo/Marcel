@@ -11,7 +11,16 @@ If not set, a random identifier based on the host name and the process ID is use
 
 * **Broker=** MQTT Broker's URL [Mandatory]<br>
 Example : 
-`Broker=tcp://localhost:1883`
+`Broker=tcp://localhost:1883`<br>
+It may be repeated to provide fallback brokers : they are tried in order at each (re)connection
+(see [High availability](#high-availability)).
+
+* **StatusTopic=** Topic where Marcel's status is published (retained, QoS 1) :
+`online` after each (re)connection, `offline` before a clean shutdown.
+`offline` is also left to the broker as *Last Will* : the broker publishes it itself
+if Marcel vanishes without disconnecting (crash, network or host failure).<br>
+Example : `StatusTopic=%ClientID%/Status`<br>
+Not set by default (no Last Will).
 
 * **User=** User name to authenticate against the broker.<br>
 If not set, the connection is anonymous.
@@ -101,3 +110,21 @@ Then reload Mosquitto (`systemctl reload mosquitto`).
 
 > [!WARNING]
 > Without TLS, passwords and messages travel in clear on the network.
+
+## High availability
+
+Mosquitto has no cluster mode. Two complementary approaches :
+
+* **A virtual IP** shared by two brokers (i.e. with *keepalived* / VRRP) : all clients (Marcel, Majordome, dashboards, ...)
+use the virtual IP, so they all switch together to the backup broker and there is no "split brain".
+Retained messages and sessions are not replicated : they are restored by the next periodic publications.
+Marcel reconnects by itself and subscribes again to its topics.
+* **Several `Broker=`** : Marcel tries them in order. All the clients have to use the same broker :
+**the brokers have to be bridged**, otherwise Marcel and the other clients may end up on different brokers
+and not see each other's messages.
+
+In both cases, set **StatusTopic=** so that other components (i.e. Majordome) know when a Marcel is gone.
+Sections' status is published on `<ClientID>/Change/<section>`.
+
+On Marcel's host, let the service manager restart it (`Restart=on-failure` with systemd) :
+Marcel only stops on configuration errors.

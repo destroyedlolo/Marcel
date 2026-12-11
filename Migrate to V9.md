@@ -15,6 +15,8 @@ Securing the broker is strongly recommended : see [Recommended Mosquitto setting
 - `Include=` honours variables substitution (`%ClientID%`, `%Hostname%`) and leading spaces.
 - **Marcel exits only on configuration errors.** Runtime failures (device or service unreachable, ...)
 set the concerned section in error, other sections keep running.
+- **Broker=** may be repeated : the following ones are fallback brokers, tried in order.
+- New **StatusTopic=** directive : Marcel's status (`online` / `offline`) with a *Last Will*.
 - New **Timeout=** directive : network requests, `OSCmd=` and transceivers' acknowledges are bounded
 (30 s by default, 5 s for *mod_RFXtrx*'s commands). Previously, some of them could block forever.
 On timeout, the section is set in error and an alert is raised. **An `OSCmd=` running longer than its

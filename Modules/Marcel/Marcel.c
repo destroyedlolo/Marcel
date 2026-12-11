@@ -47,6 +47,7 @@
  *	06/09/2022	- LF - switch to v8
  */
 #include "Marcel.h"
+#include "MQTT_tools.h"
 #include "Version.h"
 
 #include "Module.h"
@@ -284,6 +285,29 @@ static int msgarrived(void *actx, char *topic, int tlen, MQTTClient_message *msg
 
 static int sigpipe[2] = { -1, -1 };	/* Wakes up the main thread : signal number or WAKE_CONNLOST */
 static MQTTClient_connectOptions conn_opts = MQTTClient_connectOptions_initializer;
+static MQTTClient_willOptions will_opts = MQTTClient_willOptions_initializer;
+
+	/* Status published to StatusTopic= (retained, QoS 1) :
+	 * "offline" is left to the broker as Last Will (published if Marcel
+	 * vanishes without disconnecting) and published before a clean
+	 * disconnection.
+	 */
+#define STATUS_ONLINE "online"
+#define STATUS_OFFLINE "offline"
+
+	/* Brokers for logs : "url" or "url (+n fallback)" */
+static const char *brokersLabel(void){
+	static char label[MAXLINE];
+	if(cfg.nbrokers < 2)
+		return cfg.Broker;
+	snprintf(label, sizeof(label), "%s (+%d fallback)", cfg.Broker, cfg.nbrokers - 1);
+	return label;
+}
+
+static void publishStatus(const char *status){
+	if(cfg.StatusTopic)
+		mqttpublishQoS(cfg.client, cfg.StatusTopic, strlen(status), (void *)status, 1, 1);
+}
 
 	/* Subscribed topics, to subscribe again after a reconnection */
 static struct subscription {
@@ -373,8 +397,14 @@ static void brokerConnect(bool startup){
 
 		switch(err){
 		case MQTTCLIENT_SUCCESS :
-			if(attempt > 1)
-				publishLog('W', "[%s] Connected after %u attempts", cfg.Broker, attempt);
+			{
+				const char *uri = conn_opts.returned.serverURI ? conn_opts.returned.serverURI : cfg.Broker;
+				if(attempt > 1)
+					publishLog('W', "[%s] Connected after %u attempts", uri, attempt);
+				else if(cfg.nbrokers > 1)
+					publishLog('I', "[%s] Connected", uri);
+			}
+			publishStatus(STATUS_ONLINE);
 			return;
 		case 1 : msg = "Unacceptable protocol version"; break;
 		case 2 : msg = "Identifier rejected"; break;
@@ -388,11 +418,11 @@ static void brokerConnect(bool startup){
 		}
 
 		if(startup){
-			publishLog('F', "[%s] Unable to connect : %s", cfg.Broker, msg);
+			publishLog('F', "[%s] Unable to connect : %s", brokersLabel(), msg);
 			exit(EXIT_FAILURE);
 		}
 
-		publishLog('E', "[%s] Unable to connect : %s (attempt %u). Retrying in %ds", cfg.Broker, msg, attempt, BROKER_RETRY_DELAY);
+		publishLog('E', "[%s] Unable to connect : %s (attempt %u). Retrying in %ds", brokersLabel(), msg, attempt, BROKER_RETRY_DELAY);
 
 		int c = waitWakeUp(BROKER_RETRY_DELAY * 1000);
 		if(c >= 0 && c != WAKE_CONNLOST){
@@ -403,6 +433,8 @@ static void brokerConnect(bool startup){
 }
 
 static void brkcleaning(void){	/* Clean broker stuffs */
+	if(MQTTClient_isConnected(cfg.client))
+		publishStatus(STATUS_OFFLINE);	/* No Last Will on a clean disconnection */
 	MQTTClient_disconnect(cfg.client, 10000);	/* 10s for the grace period */
 	MQTTClient_destroy(&cfg.client);
 }
@@ -587,6 +619,19 @@ int main(int ac, char **av){
 	}
 	conn_opts.username = cfg.User;		/* NULL : anonymous connection */
 	conn_opts.password = cfg.Password;
+
+	if(cfg.nbrokers > 1){	/* Tried in order, at each (re)connection */
+		conn_opts.serverURIs = cfg.Brokers;
+		conn_opts.serverURIcount = cfg.nbrokers;
+	}
+
+	if(cfg.StatusTopic){	/* Last Will */
+		will_opts.topicName = cfg.StatusTopic;
+		will_opts.message = STATUS_OFFLINE;
+		will_opts.retained = 1;
+		will_opts.qos = 1;
+		conn_opts.will = &will_opts;
+	}
 
 		/* Writing to a closed socket or pipe (i.e. OSCmd= not reading its input)
 		 * must return EPIPE instead of killing Marcel.

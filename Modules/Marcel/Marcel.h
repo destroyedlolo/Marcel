@@ -46,7 +46,10 @@ extern struct Config {
 	bool sublast;	/* Subscribing sections are at the end */
 
 		/* MQTT related */
-	const char *Broker;		/* Broker's URL */
+	const char *Broker;		/* Broker's URL (the first one if several) */
+	char **Brokers;			/* All brokers' URL, tried in order (Broker= may be repeated) */
+	int nbrokers;			/* Number of Broker= */
+	const char *StatusTopic;	/* Last Will topic ("online"/"offline"), NULL if not used */
 	const char *ClientID;	/* Marcel client id : must be unique among a broker clients */
 	const char *User;		/* Broker's authentication (NULL if anonymous) */
 	const char *Password;
