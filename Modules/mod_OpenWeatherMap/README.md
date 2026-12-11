@@ -15,6 +15,7 @@ Get a 3-hour forecast from the Open Weather Map API 2.5
 
 * **Topic=** Topic to publish to.
 * **Sample=** Delay between 2 queries in seconds (minimum is 600s)
+* **Timeout=** Maximum duration of a query, in seconds (`30` by default). See [Timeouts](../README.md#timeouts).
 * **City=** City targeted by our request
 * **Units=** Value's units among `metric` (*default value*), `imperial` and `standard`
 * **Lang=** Languages (*i.e. `fr` for French*)
@@ -42,6 +43,7 @@ Get daily forecast and today's sunrise/sunset from the Open Weather Map API 2.5
 
 * **Topic=** Topic to publish to.
 * **Sample=** Delay between 2 queries in seconds (minimum is 600s)
+* **Timeout=** Maximum duration of a query, in seconds (`30` by default). See [Timeouts](../README.md#timeouts).
 * **City=** City targeted by our request
 * **Units=** Value's units among `metric` (*default value*), `imperial` and `standard`
 * **Lang=** Languages (*i.e. `fr` for French*)

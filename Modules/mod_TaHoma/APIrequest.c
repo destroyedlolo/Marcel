@@ -72,6 +72,9 @@ static bool internal_callAPI(struct Section *s, struct section_TaHoma *gw, const
 	curl_easy_setopt(curl, CURLOPT_WRITEDATA, (void *)buff);
 	curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1);
 
+	int timeout = sectionTimeout(s, TAHOMA_TIMEOUT);	/* Never block forever */
+	curl_easy_setopt(curl, CURLOPT_TIMEOUT, (long)timeout);
+
 	if(post){
 		curl_easy_setopt(curl, CURLOPT_POST, 1L);
 		curl_easy_setopt(curl, CURLOPT_POSTFIELDS, post);
@@ -82,9 +85,13 @@ static bool internal_callAPI(struct Section *s, struct section_TaHoma *gw, const
 		curl_easy_setopt(curl, CURLOPT_HTTPGET, 1L);
 	}
 
-	if((res = curl_easy_perform(curl)) != CURLE_OK)
+	if((res = curl_easy_perform(curl)) == CURLE_OPERATION_TIMEDOUT)
+		SectionTimeout(s, true, "TaHoma not responding (timeout after %ds)", timeout);
+	else if(res != CURLE_OK)
 		publishLog('E', "[%s] curl_easy_perform() : %s", s->uid, curl_easy_strerror(res));
 	else {
+		SectionTimeoutOver(s);	/* The TaHoma answered */
+
 		long http_code = 0;
 		curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &http_code);
 

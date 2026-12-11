@@ -130,14 +130,14 @@ bool malert_alert_processMQTT(struct Section *asec, const char *topic, char *pay
 		if(!isDisabled((struct Section *)s)){
 			if(*payload == 'S' || *payload == 's' ){	/* Rise an alert */
 				if(RiseAlert(id, payload+1, s->section.quiet)){
-					execOSCmd(s->actions.cmd, id, payload+1);
+					execOSCmd(&s->actions, (struct Section *)s, id, payload+1);
 					if(*payload == 'S')
-						execRest(s->actions.url, s->actions.unsafe, id, payload+1);
+						execRest(&s->actions, (struct Section *)s, id, payload+1);
 				}
 			} else {	/* Alert's over */
 				if(AlertIsOver(id, payload, s->section.quiet)){
-					execOSCmd(s->actions.cmd, id, payload);
-					execRest(s->actions.url, s->actions.unsafe, id, payload);
+					execOSCmd(&s->actions, (struct Section *)s, id, payload);
+					execRest(&s->actions, (struct Section *)s, id, payload);
 				}
 			}
 		} else if(cfg.debug)
@@ -154,8 +154,8 @@ bool salrt_raisealert_processMQTT(struct Section *asec, const char *topic, char 
 
 	if(!mqtttokcmp(s->section.topic, topic, &id)){
 		if(RiseAlert(id, payload, s->section.quiet)){
-			execOSCmd(s->actions.cmd, id, payload);
-			execRest(s->actions.url, s->actions.unsafe, id, payload);
+			execOSCmd(&s->actions, (struct Section *)s, id, payload);
+			execRest(&s->actions, (struct Section *)s, id, payload);
 		}
 		return true;
 	}
@@ -169,8 +169,8 @@ bool salrt_correctalert_processMQTT(struct Section *asec, const char *topic, cha
 
 	if(!mqtttokcmp(s->section.topic, topic, &id)){
 		if(AlertIsOver(id, payload, s->section.quiet)){
-			execOSCmd(s->actions.cmd, id, payload);
-			execRest(s->actions.url, s->actions.unsafe, id, payload);
+			execOSCmd(&s->actions, (struct Section *)s, id, payload);
+			execRest(&s->actions, (struct Section *)s, id, payload);
 		}
 		return true;
 	}

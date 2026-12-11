@@ -276,11 +276,12 @@ failed_noclose:
  * @param trx transceiver to use
  * @param did device ID
  * @param cmd command (rfy_s???)
- * @param uid requesting section's uid (for logging)
+ * @param req requesting section (for logging and timeout)
  * @return true if the command has been acknowledged by the transceiver
  */
-bool RFXtrx_sendRFY(struct section_RFXtrx *trx, uint32_t did, BYTE cmd, const char *uid){
+bool RFXtrx_sendRFY(struct section_RFXtrx *trx, uint32_t did, BYTE cmd, struct Section *req){
 	bool ok = false;
+	const char *uid = req->uid;
 
 	pthread_mutex_lock( &trx->lock );
 
@@ -308,15 +309,20 @@ bool RFXtrx_sendRFY(struct section_RFXtrx *trx, uint32_t did, BYTE cmd, const ch
 	trx->buff.RFY.cmnd = cmd;
 	dumpbuff(trx);
 
+	int timeout = sectionTimeout(req, RFX_CMD_TIMEOUT);
 	struct timespec deadline;
-	setDeadline(&deadline, RFX_CMD_TIMEOUT);	/* Never block MQTT's thread forever */
+	setDeadline(&deadline, timeout);	/* Never block MQTT's thread forever */
 
 	if(writeRFX(fd, trx) == -1)
 		publishLog('E', "[%s] RFX Cmd write() : %s", uid, strerror(errno));
-	else if(!readRFX(fd, trx, &deadline))
-		publishLog('E', "[%s] RFX Reading status : %s", uid, strerror(errno));
-	else {
+	else if(!readRFX(fd, trx, &deadline)){
+		if(errno == ETIMEDOUT)
+			SectionTimeout(req, true, "RFXtrx '%s' not acknowledging (timeout after %ds)", trx->section.uid, timeout);
+		else
+			publishLog('E', "[%s] RFX Reading status : %s", uid, strerror(errno));
+	} else {
 		dumpbuff(trx);
+		SectionTimeoutOver(req);
 		ok = true;
 	}
 

@@ -30,6 +30,26 @@ of the section : subscriptions, publications, alerts and status changes.
 > * The broker may grant a lower QoS than requested (i.e. Mosquitto's `max_qos`).
 > * Marcel's own messages (logs, alerts counter, named notifications status) stay in QoS 0.
 
+### Timeouts
+
+Operations that may block (network requests, external commands, transceivers' acknowledges) are bounded
+by a timeout, set per section with **Timeout=** (1 to 3600 seconds) :
+
+| Module | Sections | Default | What is bounded |
+|---|---|---|---|
+| mod_TaHoma | `*TaHoma=`, `*Probe=`, `*Command=` | 30 s | API calls |
+| mod_OpenWeatherMap | all | 30 s | API calls |
+| mod_alert | all, named notifications too | 30 s | `OSCmd=` (killed with its children) and `RESTUrl=` |
+| mod_ups | `*UPS=` | 30 s | connection, request and response |
+| mod_freeboxV5 | `*FreeboxV5` | 30 s | connection, request and response |
+| mod_RFXtrx | `*RTSCmd=` | 5 s | transceiver's acknowledge |
+
+When a timeout occurs, the section is set in error and an alert is raised on `Alert/<section's name>`
+(once : it is not repeated while the timeout persists). Both are cleared by the next successful execution.
+
+*mod_alert*'s sections don't raise an alert (it would be handled by *mod_alert* itself) : they are only set in error,
+which is counted by `ConsidersInternalErrors`.
+
 ### Variables substitution
 
 Global substitution is applied across all configuration files:

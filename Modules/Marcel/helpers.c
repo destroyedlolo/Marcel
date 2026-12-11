@@ -15,6 +15,8 @@
 #include <assert.h>
 #include <time.h>
 #include <errno.h>
+#include <sys/socket.h>
+#include <sys/time.h>
 
 
 /**
@@ -172,6 +174,29 @@ char *stradd(char *p, const char *s, bool addspace){
  * @param sz size of the buffer
  * @return size read, -1 if error or EoF
  */
+/**
+ * @brief Set receive and send timeouts on a socket.
+ *
+ * read(), recv(), send() and write() then fail with EAGAIN / EWOULDBLOCK
+ * instead of blocking forever. On Linux, connect() honours the send
+ * timeout as well (it fails with EINPROGRESS).
+ *
+ * @param fd socket
+ * @param timeout seconds
+ */
+void socketTimeouts(int fd, int timeout){
+	struct timeval tv = { .tv_sec = timeout, .tv_usec = 0 };
+	setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+	setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+}
+
+/**
+ * @brief Is errno reporting a timeout of a socket having socketTimeouts() ?
+ */
+bool socketTimedOut(void){
+	return errno == EAGAIN || errno == EWOULDBLOCK || errno == EINPROGRESS || errno == ETIMEDOUT;
+}
+
 ssize_t socketreadline( int fd, char *l, size_t sz){
 	ssize_t s=0;
 	char *p = l, c;
@@ -184,6 +209,8 @@ ssize_t socketreadline( int fd, char *l, size_t sz){
 		ssize_t r = read( fd, &c, 1);
 
 		if(r <= 0){	/* error or EOF */
+			if(!r)
+				errno = 0;	/* EOF is not an error : the caller can test errno */
 			*p = '\0';
 			return -1;
 		} else if(c == '\n')

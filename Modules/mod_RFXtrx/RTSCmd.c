@@ -140,7 +140,7 @@ bool RTSCmd_processMQTT(struct Section *asec, const char *topic, char *msg){
 	}
 #endif
 
-	bool ok = RFXtrx_sendRFY(s->trx, s->did, cmd, s->section.uid);
+	bool ok = RFXtrx_sendRFY(s->trx, s->did, cmd, (struct Section *)s);
 	SectionError((struct Section *)s, !ok);
 
 	if(ok)

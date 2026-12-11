@@ -50,9 +50,9 @@ bool notif_unnamednotification_processMQTT(struct Section *asec, const char *top
 		}
 
 		if(s->actions.cmd && *payload == 'S')
-			execOSCmd(s->actions.cmd, aid, payload + (*payload == 'S' ? 1 : 0));
+			execOSCmd(&s->actions, (struct Section *)s, aid, payload + (*payload == 'S' ? 1 : 0));
 		if(s->actions.url)
-			execRest(s->actions.url, s->actions.unsafe, aid, payload + (*payload == 'S' ? 1 : 0));
+			execRest(&s->actions, (struct Section *)s, aid, payload + (*payload == 'S' ? 1 : 0));
 		return true;
 	}
 
@@ -98,9 +98,9 @@ void pnNotify(const char *names, const char *title, const char *payload){
 			}
 
 			if(n->actions.cmd)
-				execOSCmd(n->actions.cmd, title, payload);
+				execOSCmd(&n->actions, NULL, title, payload);
 			if(n->actions.url)
-				execRest(n->actions.url, n->actions.unsafe, title, payload);
+				execRest(&n->actions, NULL, title, payload);
 		}
 	}
 }

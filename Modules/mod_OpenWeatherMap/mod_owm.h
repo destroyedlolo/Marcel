@@ -12,6 +12,8 @@
 #define MOD_OWM_H
 
 #include "../Marcel/Module.h"
+
+#define OWM_TIMEOUT 30	/* Default timeout of API calls (seconds) */
 #include "../Marcel/Section.h"
 
 /* Custom structure to store module's configuration */

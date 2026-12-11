@@ -12,6 +12,8 @@
 #ifndef MOD_TAHOMA_H
 #define MOD_TAHOMA_H
 
+#define TAHOMA_TIMEOUT 30	/* Default timeout of API calls (seconds) */
+
 #include "../Marcel/Module.h"
 #include "../Marcel/Section.h"
 #include "../Marcel/CURL_helpers.h"

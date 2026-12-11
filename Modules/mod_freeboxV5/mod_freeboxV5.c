@@ -34,6 +34,7 @@
 #define FBX_HOST	"mafreebox.freebox.fr"
 #define FBX_URI "/pub/fbx_info.txt"
 #define FBX_PORT	80
+#define FBX_TIMEOUT	30	/* Default timeout (seconds) */
 
 #define FBX_REQ "GET "FBX_URI" HTTP/1.0\n\n"
 
@@ -135,11 +136,21 @@ static void *process_freeboxV5(void *actx){
 					pthread_exit(0);
 				}
 			} else {
-				if(connect(sockfd,(struct sockaddr *)&serv_addr,sizeof(serv_addr)) < 0)
-					publishLog('E', "[%s] Connecting : %s", ctx->section.uid, strerror( errno ));
-				else if( send(sockfd, FBX_REQ, strlen(FBX_REQ), 0) == -1 )
-					publishLog('E', "[%s] Sending : %s", ctx->section.uid, strerror( errno ));
-				else while( socketreadline(sockfd, l, sizeof(l)) != -1 ){
+				int timeout = sectionTimeout(&ctx->section, FBX_TIMEOUT);
+				bool timedout = false;
+				socketTimeouts(sockfd, timeout);	/* Never block forever */
+
+				if(connect(sockfd,(struct sockaddr *)&serv_addr,sizeof(serv_addr)) < 0){
+					if(socketTimedOut())
+						timedout = true;
+					else
+						publishLog('E', "[%s] Connecting : %s", ctx->section.uid, strerror( errno ));
+				} else if( send(sockfd, FBX_REQ, strlen(FBX_REQ), 0) == -1 ){
+					if(socketTimedOut())
+						timedout = true;
+					else
+						publishLog('E', "[%s] Sending : %s", ctx->section.uid, strerror( errno ));
+				} else while( socketreadline(sockfd, l, sizeof(l)) != -1 ){
 					inerror = false;
 
 					if(strstr(l, "ATM")){
@@ -224,8 +235,16 @@ static void *process_freeboxV5(void *actx){
 						fbxPublish(ctx, "UploadLan", "%d", u);
 					}
 				}
+				if(!timedout && errno && socketTimedOut())	/* the reading loop ended by a timeout */
+					timedout = true;
 
 				close(sockfd);
+
+				if(timedout){
+					SectionTimeout((struct Section *)ctx, true, "Freebox not responding (timeout after %ds)", timeout);
+					inerror = true;
+				} else if(!inerror)
+					SectionTimeoutOver((struct Section *)ctx);
 			}
 
 			SectionError((struct Section *)ctx, inerror);
@@ -273,6 +292,8 @@ static bool mfb_acceptSDirective( uint8_t sec_id, const char *directive ){
 		else if( !strcmp(directive, "Topic=") )
 			return true;
 		else if( !strcmp(directive, "QoS=") )
+			return true;	/* Accepted */
+		else if( !strcmp(directive, "Timeout=") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "Immediate") )
 			return true;

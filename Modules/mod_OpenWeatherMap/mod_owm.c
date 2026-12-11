@@ -225,6 +225,8 @@ static bool acceptSDirective( uint8_t sec_id, const char *directive ){
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "QoS=") )
 			return true;	/* Accepted */
+		else if( !strcmp(directive, "Timeout=") )
+			return true;	/* Accepted */
 		else if( !strcmp(directive, "Sample=") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "City=") )

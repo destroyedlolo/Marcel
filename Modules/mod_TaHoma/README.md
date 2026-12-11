@@ -142,6 +142,7 @@ Describe your gateway as discovered above.
 In other words, you don't need to add Overkiz's root certificate to your repository.
 
 * **Sample=** Delay (in seconds) between asking for events.
+* **Timeout=** Maximum duration of an API call, in seconds (`30` by default). See [Timeouts](../README.md#timeouts).
 
 * **TaHoma_maxAttempts=** Number of connection attempts before giving up (`10` by default, `0` : never give up).
 
@@ -185,6 +186,7 @@ The **Command** section lets you control devices connected to your TaHoma, such 
 * **Topic=** MQTT topic to listen too. The payload will be send as argument.<br>
 For security reasons, payloads containing `"`, `\` or control characters are rejected.
 * **Func=** Acceptance function (**mod_Lua** needed).
+* **Timeout=** Maximum duration of the command's API call, in seconds (`30` by default). See [Timeouts](../README.md#timeouts).
 
 Arguments :
 
@@ -211,6 +213,7 @@ The **Probe** section is used to retrieve state values by polling the TaHoma loc
 * **url=** Device's URL
 * **TaHoma=** Gateway it belongs to
 * **Sample=** Delay between samples (`-1` : Query once upon startup)
+* **Timeout=** Maximum duration of an API call, in seconds (`30` by default). See [Timeouts](../README.md#timeouts).
 * **Immediate** Launch it immediately; otherwise, the first query will occur after the delay specified by `Sample=`.
 * **Disabled** starts as disabled
 * **DoNotSimulate** disable it if Marcel is running in "Simulate" mode.

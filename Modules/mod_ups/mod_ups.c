@@ -24,6 +24,8 @@
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
+
+#define UPS_TIMEOUT 30	/* Default timeout (seconds) */
 #include <netdb.h>
 
 static struct module_ups mod_ups;
@@ -123,7 +125,13 @@ void *process_UPS(void *actx){
 					publishLog('E', "[%s] Dying", ctx->section.uid);
 				}
 			} else {
+				int timeout = sectionTimeout(&ctx->section, UPS_TIMEOUT);
+				bool timedout = false;
+				socketTimeouts(sockfd, timeout);	/* Never block forever */
+
 				if(connect(sockfd,(struct sockaddr *)&serv_addr,sizeof(serv_addr)) < 0){
+					if(socketTimedOut())
+						timedout = true;
 					publishLog('E', "[%s] Connecting : %s", ctx->section.uid, strerror( errno ));
 					if(!ctx->section.keep){
 						publishLog('E', "[%s] Dying", ctx->section.uid);
@@ -132,6 +140,10 @@ void *process_UPS(void *actx){
 					for(struct var *v = ctx->var_list; v; v = v->next){
 						sprintf(l, "GET VAR %s %s\n", ctx->section.uid, v->name);
 						if( send(sockfd, l , strlen(l), 0) == -1 ){
+							if(socketTimedOut()){
+								timedout = true;
+								break;
+							}
 							publishLog('E', "[%s] Sending : %s", ctx->section.uid, strerror( errno ));
 
 							if(!ctx->section.keep){
@@ -143,7 +155,10 @@ void *process_UPS(void *actx){
 							inerror = false;
 
 							char *ps, *pe;
-							socketreadline(sockfd, l, sizeof(l));
+							if(socketreadline(sockfd, l, sizeof(l)) == -1 && errno && socketTimedOut()){
+								timedout = true;
+								break;
+							}
 							if(!( ps = strchr(l, '"')) || !( pe = strchr(ps+1, '"') ))
 								publishLog('W', "[%s] %s : unexpected result '%s'", ctx->section.uid, v->name, l);
 							else {
@@ -157,6 +172,12 @@ void *process_UPS(void *actx){
 					}
 				}
 				close(sockfd);
+
+				if(timedout){
+					SectionTimeout((struct Section *)ctx, true, "UPS server not responding (timeout after %ds)", timeout);
+					inerror = true;
+				} else if(!inerror)
+					SectionTimeoutOver((struct Section *)ctx);
 			}
 		}
 
@@ -241,6 +262,8 @@ static bool mu_acceptSDirective( uint8_t sec_id, const char *directive ){
 		else if( !strcmp(directive, "Topic=") )
 			return true;
 		else if( !strcmp(directive, "QoS=") )
+			return true;	/* Accepted */
+		else if( !strcmp(directive, "Timeout=") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "Host=") )
 			return true;

@@ -14,6 +14,7 @@ none
 ### Accepted directives
 * **Sample=** Number of seconds between samples, in seconds
 * **Topic=** root of topics
+* **Timeout=** Maximum duration of a query (connection, request and response), in seconds (`30` by default). See [Timeouts](../README.md#timeouts).
 * **Keep** Do not die in case of error, sleep until next run [optional]
 * **Disabled** Section is disabled at startup [optional]
 * **DoNotSimulate** disables this section when running in simulation mode.

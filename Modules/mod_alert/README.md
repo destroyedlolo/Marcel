@@ -34,6 +34,10 @@ Example :
 * **DontVerifySSL** : the REST server's SSL certificate is not verified (as for *mod_TaHoma*).<br>
 By default, it is verified : use this option only for a server with a self-signed certificate,
 as it allows a "man in the middle" to catch the URL, and so the API key it may contain.
+* **Timeout=** : maximum duration of `OSCmd=` and `RESTUrl=`, in seconds (`30` by default).
+A command still running after this delay is killed, with its children : it must not wait for something
+(i.e. an interactive input). On timeout, the section is set in error until the next successful execution
+(see [Timeouts](../README.md#timeouts)).
 * **Disabled** : This section starts disabled (see *mod_OnOff*)
 * **DoNotSimulate** disables this section when running in simulation mode.
 

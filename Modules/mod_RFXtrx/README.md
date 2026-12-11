@@ -45,6 +45,7 @@ Control an RTS shutter.
 
 * **ID=** number identifying the device (mandatory). Decimal or hexadecimal (`0x` prefix), up to 32 bits.
 * **Topic=** topic to send control commands to (mandatory)
+* **Timeout=** Maximum duration of waiting for the transceiver's acknowledge, in seconds (`5` by default). See [Timeouts](../README.md#timeouts).
 * **RFXtrx=** transceiver to use. Can be omitted if only one transceiver is defined.
 * **Func=** acceptance function (needs **mod_Lua**).<br>
 Arguments :

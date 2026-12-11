@@ -45,12 +45,19 @@ static void MeteoD(struct section_OWMQuery *ctx){
 		sprintf(url, URLMETEOD, ctx->city, ctx->units, ctx->lang, mod_owm.apikey);
 		curl_easy_setopt(curl, CURLOPT_URL, url);
 		curl_easy_setopt(curl, CURLOPT_USERAGENT, "Marcel/" MARCEL_VERSION);
+		curl_easy_setopt(curl, CURLOPT_TIMEOUT, (long)sectionTimeout(&ctx->section, OWM_TIMEOUT));	/* Never block forever */
 
 		curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, WriteMemoryCallback);
 		curl_easy_setopt(curl, CURLOPT_WRITEDATA, (void *)&chunk);
+		curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1);	/* Multi-threaded : no signal for timeouts */
 
 		bool inerror = false;	/* ok, seems we succeeded */
-		if((res = curl_easy_perform(curl)) == CURLE_OK){	/* Processing data */
+		if((res = curl_easy_perform(curl)) == CURLE_OPERATION_TIMEDOUT)
+			SectionTimeout(&ctx->section, true, "OpenWeatherMap not responding (timeout after %ds)", sectionTimeout(&ctx->section, OWM_TIMEOUT));
+		else if(res == CURLE_OK)
+			SectionTimeoutOver(&ctx->section);	/* It answered */
+
+		if(res == CURLE_OK){	/* Processing data */
 			json_object * jobj = json_tokener_parse_verbose(chunk.memory, &jerr);
 			if(jerr != json_tokener_success){
 				publishLog('E', "[%s] Querying meteo daily: %s", ctx->section.uid, json_tokener_error_desc(jerr));
@@ -217,7 +224,12 @@ static void MeteoD(struct section_OWMQuery *ctx){
 			sprintf(url, URLMETEOCUR, ctx->city, ctx->units, ctx->lang, mod_owm.apikey);
 			curl_easy_setopt(curl, CURLOPT_URL, url);
 
-			if((res = curl_easy_perform(curl)) == CURLE_OK){	/* Processing data */
+			if((res = curl_easy_perform(curl)) == CURLE_OPERATION_TIMEDOUT)
+				SectionTimeout(&ctx->section, true, "OpenWeatherMap not responding (timeout after %ds)", sectionTimeout(&ctx->section, OWM_TIMEOUT));
+			else if(res == CURLE_OK)
+				SectionTimeoutOver(&ctx->section);	/* It answered */
+
+			if(res == CURLE_OK){	/* Processing data */
 				json_object * jobj = json_tokener_parse_verbose(chunk.memory, &jerr);
 				if(jerr != json_tokener_success){
 					publishLog('E', "[%s] Querying current meteo : %s", ctx->section.uid, json_tokener_error_desc(jerr));

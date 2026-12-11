@@ -77,7 +77,7 @@ extern struct section_RFXtrx *findTransceiver(const char *name);
 
 	/* RFXdevice.c */
 extern void RFXtrx_postconfInit(struct Section *);
-extern bool RFXtrx_sendRFY(struct section_RFXtrx *trx, uint32_t did, BYTE cmd, const char *uid);
+extern bool RFXtrx_sendRFY(struct section_RFXtrx *trx, uint32_t did, BYTE cmd, struct Section *req);
 
 	/* RTSCmd.c */
 extern void RTSCmd_postconfInit(struct Section *);

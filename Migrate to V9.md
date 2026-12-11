@@ -15,6 +15,12 @@ Securing the broker is strongly recommended : see [Recommended Mosquitto setting
 - `Include=` honours variables substitution (`%ClientID%`, `%Hostname%`) and leading spaces.
 - **Marcel exits only on configuration errors.** Runtime failures (device or service unreachable, ...)
 set the concerned section in error, other sections keep running.
+- New **Timeout=** directive : network requests, `OSCmd=` and transceivers' acknowledges are bounded
+(30 s by default, 5 s for *mod_RFXtrx*'s commands). Previously, some of them could block forever.
+On timeout, the section is set in error and an alert is raised. **An `OSCmd=` running longer than its
+timeout is now killed.**
+- New **QoS=** directive for all sections having a topic (`state_QoS=` and `expect_QoS=` for TaHoma's
+states and expectations). `0` by default, so nothing changes if it is not used.
 - **Broker connection lost** : Marcel reconnects (every 10 seconds, forever) and subscribes again to its topics.
 Previously, Marcel exited. Failing to connect at startup is still fatal.<br>
 As the MQTT session is clean, retained messages are received again after a reconnection (as after a restart).

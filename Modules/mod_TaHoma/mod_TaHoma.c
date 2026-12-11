@@ -995,6 +995,8 @@ static bool acceptSDirective( uint8_t sec_id, const char *directive ){
 			return true;
 		else if( !strcmp(directive, "TaHoma_maxAttempts=") )
 			return true;
+		else if( !strcmp(directive, "Timeout=") )
+			return true;	/* Accepted */
 		else if( !strcmp(directive, "DontVerifySSL") )
 			return true;
 		else if( !strcmp(directive, "Sample=") )
@@ -1022,6 +1024,8 @@ static bool acceptSDirective( uint8_t sec_id, const char *directive ){
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "url=") )
 			return true;	/* Accepted */
+		else if( !strcmp(directive, "Timeout=") )
+			return true;	/* Accepted */
 		else if( !strcmp(directive, "desc=") )
 			return true;
 		else if( !strcmp(directive, "ecom=") )
@@ -1040,6 +1044,8 @@ static bool acceptSDirective( uint8_t sec_id, const char *directive ){
 		else if( !strcmp(directive, "Command=") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "url=") )
+			return true;	/* Accepted */
+		else if( !strcmp(directive, "Timeout=") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "Topic=") )
 			return true;	/* Accepted */

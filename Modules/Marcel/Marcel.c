@@ -588,6 +588,11 @@ int main(int ac, char **av){
 	conn_opts.username = cfg.User;		/* NULL : anonymous connection */
 	conn_opts.password = cfg.Password;
 
+		/* Writing to a closed socket or pipe (i.e. OSCmd= not reading its input)
+		 * must return EPIPE instead of killing Marcel.
+		 */
+	signal(SIGPIPE, SIG_IGN);
+
 		/* Wakes up the main thread on termination signals or broker's connection lost.
 		 * Created before connecting as the connection may be lost at any time.
 		 */

@@ -14,6 +14,7 @@
 
 #include <assert.h>
 #include <stdlib.h>
+#include <stdarg.h>
 
 #ifdef LUA
 #	include <lualib.h>
@@ -71,6 +72,67 @@ void SectionError(struct Section *s, bool v){
 		if(mod_alertID != MODULE_NOT_FOUND)
 			((struct module_alert *)modules[mod_alertID])->sentAlertsCounter();
 	}
+}
+
+/**
+ * @brief A blocking operation of the section timed out
+ *
+ * The section is set in error and, if requested, an alert is raised on
+ * "Alert/<section's name>" (handled by mod_alert). Both are cleared by
+ * SectionTimeoutOver() when an execution succeeds.
+ *
+ * @param s section
+ * @param alert raise an alert (mod_alert's own sections don't : it would loop)
+ * @param fmt message's format
+ */
+void SectionTimeout(struct Section *s, bool alert, const char *fmt, ...){
+	char msg[MAXLINE];
+	va_list ap;
+	va_start(ap, fmt);
+	vsnprintf(msg, sizeof(msg), fmt, ap);	/* truncated if too long */
+	va_end(ap);
+
+	publishLog('E', "[%s] %s", s->uid, msg);
+	s->timedout = true;
+	SectionError(s, true);
+
+	if(alert && !s->toalerted){	/* Only once until it recovers */
+		char topic[strlen(s->uid) + 7];	/* "Alert/" + uid + 0 */
+		sprintf(topic, "Alert/%s", s->uid);
+
+		char payload[MAXLINE];
+		int len = snprintf(payload, sizeof(payload), "S%s", msg);
+		if(len >= (int)sizeof(payload))
+			len = sizeof(payload) - 1;
+
+		if(mqttpublishQoS(cfg.client, topic, len, payload, 0, s->qos) == MQTTCLIENT_SUCCESS)
+			s->toalerted = true;	/* otherwise, let a chance for the next timeout */
+	}
+}
+
+/**
+ * @brief An execution succeeded : clear the error and the alert
+ * raised by SectionTimeout() (nothing is done otherwise).
+ *
+ * @param s section
+ */
+void SectionTimeoutOver(struct Section *s){
+	if(!s->timedout)
+		return;
+
+	if(s->toalerted){
+		char topic[strlen(s->uid) + 7];	/* "Alert/" + uid + 0 */
+		sprintf(topic, "Alert/%s", s->uid);
+
+		const char *payload = "Responding again";	/* Not starting by 'S' : the alert is over */
+		if(mqttpublishQoS(cfg.client, topic, strlen(payload), (void *)payload, 0, s->qos) != MQTTCLIENT_SUCCESS)
+			return;	/* Let a chance for the next success */
+		s->toalerted = false;
+	}
+
+	s->timedout = false;
+	SectionError(s, false);
+	publishLog('W', "[%s] Responding again", s->uid);
 }
 
 /**
@@ -173,6 +235,8 @@ void initSection( struct Section *section, uint8_t module_id, uint8_t section_id
 	section->topic = NULL;
 	section->retained = false;
 	section->qos = 0;
+	section->timeout = 0;
+	section->timedout = section->toalerted = false;
 	section->processMsg = NULL;
 
 	section->keep = false;

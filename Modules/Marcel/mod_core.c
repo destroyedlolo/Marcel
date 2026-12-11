@@ -209,6 +209,21 @@ static enum RC_readconf mc_readconf(uint8_t mid, const char *l, struct Section *
 				publishLog('C', "\t\tQoS : %d", (*section)->qos);
 
 			return ACCEPTED;
+		} else if((arg = striKWcmp(l, "Timeout="))){
+			acceptSectionDirective( *section, "Timeout=" );
+
+			char *end;
+			long v = strtol(arg, &end, 10);
+			if(end == arg || *end || v < 1 || v > 3600){
+				publishLog('F', "[%s] Timeout= : '%s' is not a valid number of seconds (1 to 3600)", (*section)->uid, arg);
+				exit(EXIT_FAILURE);
+			}
+			(*section)->timeout = (int)v;
+
+			if(cfg.verbose)
+				publishLog('C', "\t\tTimeout : %lds", v);
+
+			return ACCEPTED;
 		} else if(!strcmp(l, "Retained")){
 			acceptSectionDirective( *section, l );
 
