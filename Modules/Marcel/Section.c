@@ -75,6 +75,28 @@ void SectionError(struct Section *s, bool v){
 }
 
 /**
+ * @brief Prepare the filtering of incoming messages (see msgarrived()).
+ *
+ * For sections whose topic has no wildcard, the hash of the topic is
+ * kept : a message whose topic's hash differs can't be for this section,
+ * which processMsg() is not called. Sections with a wildcard are
+ * always called, as before.
+ *
+ * It relies on the fact that processMsg() only accepts messages of
+ * its section's Topic= (mqtttokcmp() without wildcard is a strcmp()).
+ *
+ * Has to be called once the configuration is read, before subscribing.
+ */
+void prepareTopicsFilter(void){
+	for(struct Section *s = sections; s; s = s->next){
+		if(s->processMsg && s->topic && !strpbrk(s->topic, "+#")){
+			s->topich = strhash(s->topic);
+			s->topicfilter = true;
+		}
+	}
+}
+
+/**
  * @brief A blocking operation of the section timed out
  *
  * The section is set in error and, if requested, an alert is raised on
@@ -238,6 +260,8 @@ void initSection( struct Section *section, uint8_t module_id, uint8_t section_id
 	section->timeout = 0;
 	section->timedout = section->toalerted = false;
 	section->processMsg = NULL;
+	section->topicfilter = false;
+	section->topich = 0;
 
 	section->keep = false;
 	section->sample = 0;

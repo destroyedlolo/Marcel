@@ -252,8 +252,11 @@ static int msgarrived(void *actx, char *topic, int tlen, MQTTClient_message *msg
 #endif
 
 		/* looks for a sections that is accepting MQTT's messages */
+	uint32_t th = strhash(topic);
 	for(struct Section *s = sections; s; s = s->next){
 		if(s->processMsg){
+			if(s->topicfilter && s->topich != th)	/* Can't be for this section */
+				continue;
 			if(s->processMsg(s, topic, payload))	/* true if message processed */
 				break;
 		} else if(cfg.sublast)
@@ -664,6 +667,8 @@ int main(int ac, char **av){
 		/* Post conf initialisation to be done after configuration reading */
 	if(cfg.verbose)
 		publishLog('C', "Initialising modules");
+
+	prepareTopicsFilter();	/* before any subscription */
 
 	for(unsigned int i=0; i<number_of_loaded_modules; ++i){
 		if(modules[i]->postconfInit)

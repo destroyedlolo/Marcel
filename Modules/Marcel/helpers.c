@@ -143,6 +143,21 @@ int chksum(const char *s){
 }
 
 /**
+ * @brief Hash of a string (FNV-1a, 32 bits)
+ *
+ * Better spread than chksum() : used to filter incoming messages' topics,
+ * which often only differ by the order of their characters.
+ */
+uint32_t strhash(const char *s){
+	uint32_t h = 2166136261u;
+	while(*s){
+		h ^= (unsigned char)*s++;
+		h *= 16777619u;
+	}
+	return h;
+}
+
+/**
  * @brief Enlarge a string and add new part
  * @param p string of the original string (NULL if a new string to allocate)
  * @param s part to add

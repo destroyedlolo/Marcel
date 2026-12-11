@@ -34,6 +34,8 @@ other sections must keep running.
 - **Indentation** : tabs.
 - **Subscriptions** : use `mqttsubscribe()`, never `MQTTClient_subscribe()` (topics are subscribed again
 after a broker reconnection).
+- **`processMsg()`** of a section must only accept messages of its own `Topic=` : for a topic without
+wildcard, Marcel doesn't even call it for other topics (see `prepareTopicsFilter()`).
 - **Buffers** : no unbounded `sprintf()` of data coming from outside (network, devices, MQTT payloads,
 Lua). Use `snprintf()` / `vsnprintf()` and handle truncation, or size the buffer from the data itself
 (`malloc()`, or a VLA only if its size is bounded : a huge VLA overflows the stack).
@@ -61,7 +63,7 @@ what has really been tested on hardware and what hasn't.
 
 ## Patches
 
-- **One patch per topic**, built against the **latest commit of the `Dev` branch**.
+- **One patch per topic**, 
 If `Dev` moved, rebase : a patch must apply as is, without depending on other pending patches.
 - No CR in patches (some files, like `diagrams/Style.d2`, keep their own line endings : don't change them).
 - Describe **why**, not only what, and list what has been tested.

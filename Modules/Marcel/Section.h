@@ -42,6 +42,8 @@ struct Section {
 	bool timedout;			/* in error due to a timeout (cleared by the next success) */
 	bool toalerted;			/* an alert has been raised for this timeout */
 	bool (*processMsg)(struct Section *, const char *, char *);
+	bool topicfilter;		/* topic has no wildcard : messages can be filtered on topich */
+	uint32_t topich;		/* hash of the topic (see prepareTopicsFilter()) */
 
 		/* options that may or may not used in this kind of section */
 	bool keep;				/* Stay alive in cas of failure */
@@ -79,6 +81,7 @@ extern void SectionOnOff(struct Section *, bool);
 extern void SectionError(struct Section *, bool);
 extern void SectionTimeout(struct Section *, bool alert, const char *fmt, ...) PRINTF_LIKE(3,4);
 extern void SectionTimeoutOver(struct Section *);
+extern void prepareTopicsFilter(void);
 
 	/* Timeout to apply : Timeout= if set, otherwise the module's default */
 static inline int sectionTimeout(const struct Section *s, int def){
