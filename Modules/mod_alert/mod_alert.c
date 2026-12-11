@@ -300,10 +300,7 @@ static bool acceptSDirective( uint8_t sec_id, const char *directive ){
 static void subTopic( uint8_t mid ){
 	(void)mid;	/* unused : imposed by postconfInit()'s API */
 	if(mod_alert.nnotif){
-		if( MQTTClient_subscribe( cfg.client, "nNotification/#", 0) != MQTTCLIENT_SUCCESS ){
-			publishLog('F', "Can't subscribe to 'nNotification/#'");
-			exit(EXIT_FAILURE);
-		}
+		mqttsubscribe("nNotification/#");	/* Errors are logged, retried after a broker reconnection */
 	} else if(cfg.verbose)
 		publishLog('I', "Named notification disabled");
 }

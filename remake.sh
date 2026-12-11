@@ -73,9 +73,9 @@ BUILD_RFXTRX=1
 # Where to generate ".so" plugins
 # ---
 # production's target directory
-PLUGIN_DIR=/usr/local/lib/Marcel
+# PLUGIN_DIR=/usr/local/lib/Marcel
 # During development, being clean and keep everything in our own directory
-# PLUGIN_DIR=$( pwd )
+PLUGIN_DIR=$( pwd )
 
 # -------------------------------------
 #      END OF CONFIGURATION AREA

@@ -35,6 +35,11 @@ function calls. The only exception is **mod_lua**.
 - **Resource Efficiency**: Be conservative with memory and CPU usage to maintain a lightweight footprint.
 - **Documentation**: Every module must include its own `README.md` file within its directory.
 - **Configuration**: Provide a well-documented configuration skeleton within a `/Config` subdirectory.
+- **Errors handling**: `exit()` is allowed only for configuration errors (while reading the configuration or in
+`postconfInit()`). At runtime, set the section in error with `SectionError()` and, if the section can't continue,
+let its thread die (`pthread_exit()`) : other sections must keep running.
+- **Subscriptions**: subscribe with `mqttsubscribe()` (not `MQTTClient_subscribe()`) so that topics are subscribed
+again after a broker reconnection.
 
 ## Creating a module step by step
 

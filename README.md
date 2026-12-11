@@ -148,6 +148,12 @@ Marcel knows the following options :
 `SIGINT` (*Ctrl-C*) and `SIGTERM` (sent by `kill`, systemd, OpenRC, ...) stop Marcel cleanly :
 it disconnects from the broker before exiting.
 
+Otherwise, **Marcel stops only on configuration errors** :
+- runtime failures (device or remote service unreachable, ...) set the concerned section in error
+(see [Status change](#status-change)) and other sections keep running,
+- if the broker's connection is lost, Marcel reconnects every 10 seconds and subscribes again to its topics.
+Failing to connect at startup is fatal.
+
 ## Simulation mode
 
 When running in "**Simulation mode**", all sections with the "`DoNotSimulate`" flag set are considered disabled.

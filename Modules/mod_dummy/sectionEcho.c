@@ -40,10 +40,8 @@ void st_echo_postconfInit(struct Section *asec){
 	}
 
 		/* Subscribing */
-	if(MQTTClient_subscribe( cfg.client, s->section.topic, 0 ) != MQTTCLIENT_SUCCESS ){
-		publishLog('F', "[%s]Can't subscribe to '%s'", s->section.uid, s->section.topic);
-		exit(EXIT_FAILURE);
-	}
+	if(mqttsubscribe(s->section.topic) != MQTTCLIENT_SUCCESS)	/* Error logged, retried after a broker reconnection */
+		SectionError((struct Section *)s, true);
 }
 
 	/* A message is arrived.

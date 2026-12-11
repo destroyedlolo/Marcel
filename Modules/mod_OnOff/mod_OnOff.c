@@ -27,10 +27,7 @@ static void subTopic( uint8_t mid ){
 	if(cfg.verbose)
 		publishLog('I', "OnOff topic : %s", mod_OnOff.topic);
 
-	if(MQTTClient_subscribe( cfg.client, mod_OnOff.topic, 0 ) != MQTTCLIENT_SUCCESS){
-		publishLog('E', "Can't subscribe to '%s'", mod_OnOff.topic );
-		exit( EXIT_FAILURE );
-	}
+	mqttsubscribe(mod_OnOff.topic);	/* Errors are logged, retried after a broker reconnection */
 
 	mod_OnOff.topic[strlen(mod_OnOff.topic)-1] = 0;	/* Remove leading '#' */
 
@@ -42,10 +39,7 @@ static void subTopic( uint8_t mid ){
 	if(cfg.verbose)
 		publishLog('I', "Named notification OnOff topic : %s", mod_OnOff.NNtopic);
 
-	if(MQTTClient_subscribe( cfg.client, mod_OnOff.NNtopic, 0 ) != MQTTCLIENT_SUCCESS){
-		publishLog('E', "Can't subscribe to '%s'", mod_OnOff.NNtopic );
-		exit( EXIT_FAILURE );
-	}
+	mqttsubscribe(mod_OnOff.NNtopic);	/* Errors are logged, retried after a broker reconnection */
 
 	mod_OnOff.NNtopic[strlen(mod_OnOff.NNtopic)-1] = 0;	/* Remove leading '#' */
 }

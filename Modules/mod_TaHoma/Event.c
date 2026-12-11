@@ -32,6 +32,69 @@
 #endif
 
 #include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+	/* Connection's lost handling */
+#define TAHOMA_RETRY_DELAY 60	/* Delay between connection attempts (seconds) */
+
+	/* Register an events listener
+	 * <- listener's id (malloc()ed) or NULL if failed
+	 */
+static char *registerListener(struct section_TaHoma *s){
+	struct MemoryStruct buff = EMPTY_MEMCHUNK;
+	char *id = NULL;
+
+	bool ok = callAPIGW(s, "events/register", "", &buff);
+	if(cfg.debug)
+		publishLog('d', "[%s] response \"%s\"", s->section.uid, buff.memory ? buff.memory : "NULL");
+
+	if(ok && buff.memory){
+		struct json_object *reg_json = json_tokener_parse(buff.memory);
+		const char *idobj = getObjString(reg_json, OBJPATH( "id", NULL ));
+		if(idobj)
+			id = strdup(idobj);
+		else
+			publishLog('E', "[%s] Can't find listener's id", s->section.uid);
+		json_object_put(reg_json);
+	}
+
+	if(buff.memory)
+		freeResponse(&buff);
+
+	return id;
+}
+
+	/* (Re)connect to the TaHoma : register a listener,
+	 * retrying every TAHOMA_RETRY_DELAY seconds.
+	 * After TaHoma_maxAttempts= failed attempts (0 : never give up), the section stays in error
+	 * and the thread dies (other sections keep running).
+	 * <- listener's id (malloc()ed)
+	 */
+static char *connectTaHoma(struct section_TaHoma *s){
+	for(unsigned int attempt = 1;; ++attempt){
+		char *id = registerListener(s);
+		if(id){
+			if(attempt > 1)
+				publishLog('W', "[%s] TaHoma reachable again after %u attempts", s->section.uid, attempt);
+			SectionError(&s->section, false);
+			return id;
+		}
+
+		SectionError(&s->section, true);
+
+		if(s->maxattempts && attempt >= s->maxattempts){
+			publishLog('E', "[%s] TaHoma still unreachable after %u attempts : giving up. Events are not received anymore", s->section.uid, attempt);
+			pthread_exit(0);	/* The section stays in error */
+		}
+
+		if(s->maxattempts)
+			publishLog('E', "[%s] TaHoma unreachable (attempt %u/%u) : retrying in %ds", s->section.uid, attempt, s->maxattempts, TAHOMA_RETRY_DELAY);
+		else
+			publishLog('E', "[%s] TaHoma unreachable (attempt %u) : retrying in %ds", s->section.uid, attempt, TAHOMA_RETRY_DELAY);
+		sleep(TAHOMA_RETRY_DELAY);
+	}
+}
 
 void *processEvent(void *actx){
 	struct section_TaHoma *s = (struct section_TaHoma *)actx;
@@ -45,41 +108,28 @@ void *processEvent(void *actx){
 
 		/* Registering the events handler */
 	struct MemoryStruct buff = EMPTY_MEMCHUNK;
- 	callAPIGW(s, "events/register", "", &buff);
-	if(cfg.debug)
-		publishLog('d', "[%s] response \"%s\"", s->section.uid, buff.memory);
-
-	if(!buff.memory){
-		publishLog('F', "[%s] Empty registering response. Dying ...", s->section.uid);
-		SectionError(&s->section, true);
-		pthread_exit(0);
-	}
-
-	struct json_object *reg_json = json_tokener_parse(buff.memory);
-	const char *idobj = getObjString(reg_json, OBJPATH( "id", NULL ));
-	if(!idobj){
-		json_object_put(reg_json);
-		freeResponse(&buff);
-		publishLog('F', "[%s] Can't find lister's id. Dying ...", s->section.uid);
-		SectionError(&s->section, true);
-		pthread_exit(0);
-	}
+	char *idobj = connectTaHoma(s);
 
 	if(cfg.debug)
 		publishLog('d', "[%s] Listener ID : \"%s\"", s->section.uid, idobj);
 
-	char fetchreq[strlen("events//fetch") + strlen(idobj) +1];
-	sprintf(fetchreq, "events/%s/fetch", idobj);
-	if(cfg.debug)
-		publishLog('d', "[%s] Fetching URI \"%s\"", s->section.uid, fetchreq);
-
-	json_object_put(reg_json);
-	freeResponse(&buff);
-
 	for(;;){
-		callAPIGW(s, fetchreq, "", &buff);
+		char fetchreq[strlen("events//fetch") + strlen(idobj) +1];
+		sprintf(fetchreq, "events/%s/fetch", idobj);	/* idobj changes after a reconnection */
+
+		bool ok = callAPIGW(s, fetchreq, "", &buff);
 		if(cfg.debug)
 			publishLog('d', "[%s] Event resp: \"%s\"", s->section.uid, buff.memory ? buff.memory : "NULL data");
+
+		if(!ok){	/* curl failure or HTTP error : the TaHoma is disconnected or our listener is lost */
+			if(buff.memory)
+				freeResponse(&buff);
+			free(idobj);
+
+			publishLog('E', "[%s] Lost connection with the TaHoma : reconnecting", s->section.uid);
+			idobj = connectTaHoma(s);	/* The thread dies if the reconnection fails */
+			continue;
+		}
 
 		if(buff.memory){
 			struct json_object *parsed_json = json_tokener_parse(buff.memory);
@@ -195,6 +245,10 @@ void *processEvent(void *actx){
 
 	if(cfg.debug)
 		publishLog('d', "[%s] response \"%s\"", s->section.uid, buff.memory ? buff.memory : "NULL");
+
+	if(buff.memory)
+		freeResponse(&buff);
+	free(idobj);
 
 	pthread_exit(0);
 }

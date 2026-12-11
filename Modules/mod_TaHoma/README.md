@@ -143,6 +143,14 @@ In other words, you don't need to add Overkiz's root certificate to your reposit
 
 * **Sample=** Delay (in seconds) between asking for events.
 
+* **TaHoma_maxAttempts=** Number of connection attempts before giving up (`10` by default, `0` : never give up).
+
+> [!NOTE]
+> If the TaHoma can't be reached (network error, HTTP error, events listener lost after a reboot of the box, ...),
+> Marcel tries to reconnect **every minute**. After **TaHoma_maxAttempts=** failed attempts, the section is set in error and
+> events are not received anymore (other sections, including this TaHoma's probes and commands, keep running).
+> Restart Marcel once the TaHoma is back.
+
 ### Subsection **Expect= : listening TaHoma's events
 
 TaHoma notifies users about changes or the delivery of figures through **events**, which is far more efficient

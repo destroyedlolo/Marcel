@@ -9,6 +9,10 @@
 
 	Sample=5
 
+	# Connection attempts (one per minute) before giving up
+	# (10 by default, 0 : never give up)
+#	TaHoma_maxAttempts=10
+
 	# Developer mode token
 	# The token can be specified in this configuration file
 #	TaHoma_token=xxxxxxxxxxxxxxxxxxxxx

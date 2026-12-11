@@ -19,6 +19,7 @@
 
 #include <curl/curl.h>
 #include <stdlib.h>
+#include <errno.h>
 #include <ctype.h>
 #include <assert.h>
 
@@ -318,10 +319,8 @@ static void initCommand(struct Section *asec){
 		publishLog('d', "[%s] url : \"%s\"", s->device.section.uid, s->device.target_url);
 
 		/* Subscribing */
-	if(MQTTClient_subscribe( cfg.client, s->device.section.topic, 0 ) != MQTTCLIENT_SUCCESS){
-		publishLog('F', "Can't subscribe to '%s'", s->device.section.topic );
-		exit( EXIT_FAILURE );
-	}
+	if(mqttsubscribe(s->device.section.topic) != MQTTCLIENT_SUCCESS)	/* Error logged, retried after a broker reconnection */
+		SectionError((struct Section *)s, true);
 }
 
 /**
@@ -593,6 +592,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		nsection->token = NULL;
 		nsection->port = 8443;
 		nsection->unsafe = false;
+		nsection->maxattempts = 10;
 		nsection->expectations = NULL;
 		nsection->section.postconfInit = initTaHoma;
 		nsection->section.sample = 60;
@@ -632,6 +632,24 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 
 			if(cfg.verbose)	/* Be verbose if requested */
 				publishLog('C', "\t\tPort : %d", (*(struct section_TaHoma **)section)->port);
+			return ACCEPTED;
+		} else if((arg = striKWcmp(l,"TaHoma_maxAttempts="))){
+			acceptSectionDirective(*section, "TaHoma_maxAttempts=");
+			char *end;
+			errno = 0;
+			long v = strtol(arg, &end, 10);
+			if(errno || end == arg || *end || v < 0 || v > 100000){
+				publishLog('F', "[%s] TaHoma_maxAttempts= : '%s' is not a valid number of attempts", (*section)->uid, arg);
+				exit(EXIT_FAILURE);
+			}
+			(*(struct section_TaHoma **)section)->maxattempts = (unsigned int)v;
+
+			if(cfg.verbose){	/* Be verbose if requested */
+				if(v)
+					publishLog('C', "\t\tGive up after %ld connection attempts", v);
+				else
+					publishLog('C', "\t\tNever give up connecting");
+			}
 			return ACCEPTED;
 		} else if((arg = striKWcmp(l,"TaHoma_token="))){
 			acceptSectionDirective(*section, "TaHoma_token=");
@@ -942,6 +960,8 @@ static bool acceptSDirective( uint8_t sec_id, const char *directive ){
 		else if( !strcmp(directive, "TaHoma_port=") )
 			return true;
 		else if( !strcmp(directive, "TaHoma_token=") )
+			return true;
+		else if( !strcmp(directive, "TaHoma_maxAttempts=") )
 			return true;
 		else if( !strcmp(directive, "DontVerifySSL") )
 			return true;

@@ -118,10 +118,8 @@ void malert_postconfInit(struct Section *asec){
 		exit(EXIT_FAILURE);
 	}
 
-	if(s->section.topic && MQTTClient_subscribe( cfg.client, s->section.topic, 0) != MQTTCLIENT_SUCCESS){
-		publishLog('F', "[%s]Can't subscribe to '%s'", s->section.uid, s->section.topic);
-		exit(EXIT_FAILURE);
-	}
+	if(s->section.topic && mqttsubscribe(s->section.topic) != MQTTCLIENT_SUCCESS)	/* Error logged, retried after a broker reconnection */
+		SectionError((struct Section *)s, true);
 }
 
 bool malert_alert_processMQTT(struct Section *asec, const char *topic, char *payload){

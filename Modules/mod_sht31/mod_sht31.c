@@ -131,11 +131,14 @@ static void *processSHT31(void *actx){
 			int fd;
 			if((fd = open(s->device, O_RDWR)) < 0){
 				publishLog('E', "[%s] i2c-bus open(%s) : %s", s->section.uid, s->device, strerror(errno));
-exit(EXIT_FAILURE); /* ToDo */
-				if(s->section.keep)
+				SectionError((struct Section *)s, true);
+				if(s->section.keep){
+					waitNextTick(&s->section.nextTick, s->section.sample);	/* Retry at next sample */
 					continue;
-				else
+				} else {
+					publishLog('E', "[%s] Dying ...", s->section.uid);
 					break;
+				}
 			}
 			ioctl(fd, I2C_SLAVE, s->i2c_addr);	/* Which slave to talk to */
 

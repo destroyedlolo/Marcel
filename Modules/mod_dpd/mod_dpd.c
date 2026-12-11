@@ -141,11 +141,8 @@ static void *processDPD(void *asec){
 
 
 		/* Subscribe */	
-	if(MQTTClient_subscribe( cfg.client, s->section.topic, 0 ) != MQTTCLIENT_SUCCESS ){
-		publishLog('E', "[%s] Can't subscribe to '%s'", s->section.uid, s->section.topic );
+	if(mqttsubscribe(s->section.topic) != MQTTCLIENT_SUCCESS)	/* Error logged, retried after a broker reconnection */
 		SectionError((struct Section *)s, true);
-		pthread_exit(0);
-	}
 
 		/* processing loop */
 	for(;;){

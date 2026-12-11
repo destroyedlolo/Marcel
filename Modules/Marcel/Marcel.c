@@ -64,6 +64,8 @@
 #include <sys/stat.h>
 #include <signal.h>
 #include <fcntl.h>
+#include <poll.h>
+#include <pthread.h>
 #include <ctype.h>
 
 struct Config cfg;
@@ -269,10 +271,128 @@ static int msgarrived(void *actx, char *topic, int tlen, MQTTClient_message *msg
 	return 1;
 }
 
-static void connlost(void *ctx, char *cause){
+	/* ***
+	 * Broker connection
+	 *
+	 * In case of connection lost, the main thread reconnects
+	 * (forever, every BROKER_RETRY_DELAY seconds) and subscribes again
+	 * to all topics (the session is clean).
+	 * ***/
+
+#define BROKER_RETRY_DELAY 10	/* seconds */
+#define WAKE_CONNLOST 0xff		/* byte sent through sigpipe when the connection is lost */
+
+static int sigpipe[2] = { -1, -1 };	/* Wakes up the main thread : signal number or WAKE_CONNLOST */
+static MQTTClient_connectOptions conn_opts = MQTTClient_connectOptions_initializer;
+
+	/* Subscribed topics, to subscribe again after a reconnection */
+static struct subscription {
+	struct subscription *next;
+	char *topic;
+} *subscriptions = NULL;
+static pthread_mutex_t subscriptions_lock = PTHREAD_MUTEX_INITIALIZER;
+
+/**
+ * @brief Subscribe to a topic and remember it (it will be subscribed again
+ * after a broker reconnection, even if this subscription fails).
+ *
+ * @param topic topic to subscribe to
+ * @return MQTTCLIENT_SUCCESS or paho's error code
+ */
+int mqttsubscribe(const char *topic){
+	struct subscription *n = malloc(sizeof(struct subscription));
+	assert(n);
+	assert((n->topic = strdup(topic)));
+
+	pthread_mutex_lock(&subscriptions_lock);
+	n->next = subscriptions;
+	subscriptions = n;
+	int err = MQTTClient_subscribe(cfg.client, topic, 0);
+	pthread_mutex_unlock(&subscriptions_lock);
+
+	if(err != MQTTCLIENT_SUCCESS)
+		publishLog('E', "Can't subscribe to '%s' : %s", topic, MQTTClient_strerror(err));
+
+	return err;
+}
+
+static void resubscribe(void){
+	pthread_mutex_lock(&subscriptions_lock);
+	for(struct subscription *s = subscriptions; s; s = s->next){
+		int err = MQTTClient_subscribe(cfg.client, s->topic, 0);
+		if(err != MQTTCLIENT_SUCCESS)
+			publishLog('E', "Can't subscribe again to '%s' : %s", s->topic, MQTTClient_strerror(err));
+	}
+	pthread_mutex_unlock(&subscriptions_lock);
+}
+
+static void connlost(void *ctx, char *cause){	/* Called by paho's thread */
 	(void)ctx;	/* unused : imposed by paho's API */
-	publishLog('E', "Broker connection lost due to %s", cause);
-	exit(EXIT_FAILURE);
+	publishLog('E', "Broker connection lost due to %s", cause ? cause : "unknown reason");
+
+	unsigned char c = WAKE_CONNLOST;
+	if(write(sigpipe[1], &c, 1) == -1){}	/* the main thread reconnects */
+}
+
+	/* Wait for a wake up byte (signal or connection lost) at most timeout ms
+	 * (-1 : forever)
+	 * <- the byte or -1 on timeout
+	 */
+static int waitWakeUp(int timeout){
+	struct pollfd pfd = { .fd = sigpipe[0], .events = POLLIN };
+	int r;
+	while((r = poll(&pfd, 1, timeout)) == -1 && errno == EINTR);
+	if(r <= 0)
+		return -1;
+
+	unsigned char c;
+	if(read(sigpipe[0], &c, 1) != 1)
+		return -1;
+	return c;
+}
+
+/**
+ * @brief Connect to the broker.
+ *
+ * At startup, any failure is fatal (Marcel can't do anything without its broker).
+ * After a connection lost, everything is retried forever.
+ *
+ * Exits if a termination signal is received while waiting.
+ */
+static void brokerConnect(bool startup){
+	for(unsigned int attempt = 1;; ++attempt){
+		int err = MQTTClient_connect( cfg.client, &conn_opts);
+		const char *msg;
+
+		switch(err){
+		case MQTTCLIENT_SUCCESS :
+			if(attempt > 1)
+				publishLog('W', "[%s] Connected after %u attempts", cfg.Broker, attempt);
+			return;
+		case 1 : msg = "Unacceptable protocol version"; break;
+		case 2 : msg = "Identifier rejected"; break;
+		case 3 : msg = "Server unavailable"; break;
+		case 4 : msg = "Bad user name or password"; break;
+		case 5 : msg = "Not authorized"; break;
+		case MQTTCLIENT_BAD_STRUCTURE :
+			publishLog('F', "Header / Library mismatch : recompilation is needed !");
+			exit(EXIT_FAILURE);
+		default : msg = MQTTClient_strerror(err);
+		}
+
+		if(startup){
+			publishLog('F', "[%s] Unable to connect : %s", cfg.Broker, msg);
+			exit(EXIT_FAILURE);
+		}
+
+		publishLog('E', "[%s] Unable to connect : %s (attempt %u). Retrying in %ds", cfg.Broker, msg, attempt, BROKER_RETRY_DELAY);
+
+		int c = waitWakeUp(BROKER_RETRY_DELAY * 1000);
+		if(c >= 0 && c != WAKE_CONNLOST){
+			publishLog('W', "Signal %d received : exiting", c);
+			exit(EXIT_SUCCESS);
+		}
+	}
 }
 
 static void brkcleaning(void){	/* Clean broker stuffs */
@@ -289,8 +409,6 @@ static void brkcleaning(void){	/* Clean broker stuffs */
 	 * Signals are not blocked (sigwait()) as the signal mask would be
 	 * inherited by OSCmd='s commands.
 	 */
-static int sigpipe[2] = { -1, -1 };
-
 static void handleTerm(int na){
 	int saved = errno;	/* the handler must not change errno */
 	unsigned char c = (unsigned char)na;
@@ -454,7 +572,6 @@ int main(int ac, char **av){
 
 
 		/* Init MQTT stuffs */
-	MQTTClient_connectOptions conn_opts = MQTTClient_connectOptions_initializer;
 	conn_opts.reliable = 0;
 
 	if(cfg.Password && !cfg.User){
@@ -464,6 +581,16 @@ int main(int ac, char **av){
 	conn_opts.username = cfg.User;		/* NULL : anonymous connection */
 	conn_opts.password = cfg.Password;
 
+		/* Wakes up the main thread on termination signals or broker's connection lost.
+		 * Created before connecting as the connection may be lost at any time.
+		 */
+	if(pipe(sigpipe)){
+		perror("pipe()");
+		exit(EXIT_FAILURE);
+	}
+	fcntl(sigpipe[0], F_SETFD, FD_CLOEXEC);	/* not inherited by OSCmd='s commands */
+	fcntl(sigpipe[1], F_SETFD, FD_CLOEXEC);
+
 	int err;
 	if((err = MQTTClient_create( &cfg.client, cfg.Broker, cfg.ClientID, MQTTCLIENT_PERSISTENCE_NONE, NULL)) != MQTTCLIENT_SUCCESS){
 		publishLog('F', "[%s] Failed to create client : %d", cfg.Broker, err);
@@ -472,61 +599,7 @@ int main(int ac, char **av){
 
 	MQTTClient_setCallbacks( cfg.client, NULL, connlost, msgarrived, NULL);
 
-	switch( err=MQTTClient_connect( cfg.client, &conn_opts) ){
-	case MQTTCLIENT_SUCCESS : 
-		break;
-	case 1 : publishLog('F', "[%s] Unable to connect : Unacceptable protocol version", cfg.Broker);
-		if(chdir(cwd)){
-			perror(cwd);
-			exit( EXIT_FAILURE );
-		}
-		free(cwd);
-		exit(EXIT_FAILURE);
-	case 2 : publishLog('F', "[%s] Unable to connect : Identifier rejected", cfg.Broker);
-		if(chdir(cwd)){
-			perror(cwd);
-			exit( EXIT_FAILURE );
-		}
-		free(cwd);
-		exit(EXIT_FAILURE);
-	case 3 : publishLog('F', "[%s] Unable to connect : Server unavailable", cfg.Broker);
-		if(chdir(cwd)){
-			perror(cwd);
-			exit( EXIT_FAILURE );
-		}
-		free(cwd);
-		exit(EXIT_FAILURE);
-	case 4 : publishLog('F', "[%s] Unable to connect : Bad user name or password", cfg.Broker);
-		if(chdir(cwd)){
-			perror(cwd);
-			exit( EXIT_FAILURE );
-		}
-		free(cwd);
-		exit(EXIT_FAILURE);
-	case 5 : publishLog('F', "[%s] Unable to connect : Not authorized", cfg.Broker);
-		if(chdir(cwd)){
-			perror(cwd);
-			exit( EXIT_FAILURE );
-		}
-		free(cwd);
-		exit(EXIT_FAILURE);
-	case MQTTCLIENT_BAD_STRUCTURE :
-		publishLog('F', "Header / Library mismatch : recompilation is needed !");
-		if(chdir(cwd)){
-			perror(cwd);
-			exit( EXIT_FAILURE );
-		}
-		free(cwd);
-		exit(EXIT_FAILURE);
-	default :
-		if(chdir(cwd)){
-			perror(cwd);
-			exit( EXIT_FAILURE );
-		}
-		free(cwd);
-		publishLog('F', "[%s] Unable to connect (%d)", cfg.Broker, err);
-		exit(EXIT_FAILURE);
-	}
+	brokerConnect(true);
 	atexit(brkcleaning);
 
 	publishLog('I', MARCEL_COPYRIGHT);
@@ -558,12 +631,6 @@ int main(int ac, char **av){
 		 * Installed here, so the default behaviour (immediate termination)
 		 * applies while starting.
 		 */
-	if(pipe(sigpipe)){
-		perror("pipe()");
-		exit(EXIT_FAILURE);
-	}
-	fcntl(sigpipe[0], F_SETFD, FD_CLOEXEC);	/* not inherited by OSCmd='s commands */
-	fcntl(sigpipe[1], F_SETFD, FD_CLOEXEC);
 	struct sigaction sa;
 	memset(&sa, 0, sizeof(sa));
 	sa.sa_handler = handleTerm;
@@ -603,13 +670,19 @@ int main(int ac, char **av){
 		}
 	}
 
-		/* Wait for SIGINT or SIGTERM */
-	unsigned char sig;
-	ssize_t r;
-	while((r = read(sigpipe[0], &sig, 1)) == -1 && errno == EINTR);
-
-	if(r == 1)
-		publishLog('W', "Signal %d received : exiting", sig);
+		/* Wait for SIGINT or SIGTERM, reconnect if the broker's connection is lost */
+	for(;;){
+		int wake = waitWakeUp(-1);
+		if(wake == WAKE_CONNLOST){
+			brokerConnect(false);
+			resubscribe();
+			publishLog('W', "Broker connection restored");
+		} else {
+			if(wake >= 0)
+				publishLog('W', "Signal %d received : exiting", wake);
+			break;
+		}
+	}
 	exit(EXIT_SUCCESS);
 }
 

@@ -76,10 +76,8 @@ static void so_postconfInit(struct Section *asec){
 #endif
 
 		/* Subscribing */
-	if(MQTTClient_subscribe( cfg.client, s->section.topic, 0 ) != MQTTCLIENT_SUCCESS){
-		publishLog('F', "Can't subscribe to '%s'", s->section.topic );
-		exit( EXIT_FAILURE );
-	}
+	if(mqttsubscribe(s->section.topic) != MQTTCLIENT_SUCCESS)	/* Error logged, retried after a broker reconnection */
+		SectionError((struct Section *)s, true);
 }
 
 static bool so_processOF(struct Section *asec, const char *topic, char *payload ){

@@ -47,6 +47,7 @@ struct section_TaHoma {
 	const char *token;
 	uint16_t port;
 	bool unsafe;	/* Don't verify SSL chain */
+	unsigned int maxattempts;	/* Connection attempts before giving up (0 : never) */
 
 	char *baseurl;	/* How to reach the taHoma */
 	size_t url_len;	/* To avoid to recompute the url length */

@@ -281,9 +281,13 @@ static void startNotif( uint8_t mid ){
 	(void)mid;	/* unused : imposed by postconfInit()'s API */
 	if(mod_inotify.first_section){
 		mod_inotify.infd = inotify_init();
-		if( mod_inotify.infd < 0 ){
-			perror("inotify_init()");
-			exit(EXIT_FAILURE);
+		if( mod_inotify.infd < 0 ){	/* System issue : sections are in error, Marcel continues */
+			publishLog('E', "[mod_inotify] inotify_init() : %s", strerror(errno));
+			for(struct Section *s = (struct Section *)mod_inotify.first_section; s; s = s->next){
+				if(s->id == mod_inotify.first_section->section.id)
+					SectionError(s, true);
+			}
+			return;
 		}
 
 		/* Sanity checks */
@@ -312,6 +316,7 @@ static void startNotif( uint8_t mid ){
 			if((s->wd = inotify_add_watch(mod_inotify.infd, s->dir, s->flags)) < 0){
 				const char *emsg = strerror(errno);
 				publishLog('E', "[%s] %s : %s", s->section.uid, s->dir, emsg);
+				SectionError((struct Section *)s, true);
 			}
 
 			/* Look for Lua functions */		
@@ -334,8 +339,8 @@ static void startNotif( uint8_t mid ){
 		res = pthread_attr_setdetachstate (&thread_attr, PTHREAD_CREATE_DETACHED);
 		assert(!res);
 
-		if(pthread_create( &(mod_inotify.thread), &thread_attr, handleNotification, NULL) < 0){
-			publishLog('F', "Can't create 1-wire alert reader thread");
+		if(pthread_create( &(mod_inotify.thread), &thread_attr, handleNotification, NULL)){	/* returns an error number, not -1 */
+			publishLog('F', "Can't create inotify reader thread");
 			exit(EXIT_FAILURE);
 		}
 	} else if(cfg.verbose)

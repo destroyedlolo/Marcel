@@ -13,6 +13,11 @@ A module built for V8 can't be used with V9.
 Securing the broker is strongly recommended : see [Recommended Mosquitto settings](Modules/Marcel/README.md#recommended-mosquitto-settings).
 - `SIGTERM` is now handled as `SIGINT` : Marcel disconnects cleanly from the broker before exiting.
 - `Include=` honours variables substitution (`%ClientID%`, `%Hostname%`) and leading spaces.
+- **Marcel exits only on configuration errors.** Runtime failures (device or service unreachable, ...)
+set the concerned section in error, other sections keep running.
+- **Broker connection lost** : Marcel reconnects (every 10 seconds, forever) and subscribes again to its topics.
+Previously, Marcel exited. Failing to connect at startup is still fatal.<br>
+As the MQTT session is clean, retained messages are received again after a reconnection (as after a restart).
 
 # Sections' name
 
@@ -49,6 +54,9 @@ If some of your tools were listening to `Alarm/#`, they have to be updated.
 
 - `Command` sections reject payloads containing `"`, `\` or control characters.
 - A message handled by a `Command` section is not passed anymore to other sections listening to the same topic.
+- If the TaHoma can't be reached, Marcel retries every minute. After **TaHoma_maxAttempts=** failed attempts
+(10 by default, 0 : never give up), the section is set in error and events are not received anymore
+(previously, events were silently not received anymore, without error).
 
 ## mod_Lua
 
