@@ -60,13 +60,14 @@
  * 09/09/2026	- LF - v8.14 - Add expect_value
  * 14/10/2026	- LF - v8.15 - Add Lua Support for mod_TaHoma
  *		 	----------
- * 09/12/2026	- LF - V9.00 - Large security and design improvement
+ * 09/12/2026	- LF - V9.00 - Large security and design improvements
+ * 11/12/2026	- LF - v9.01 - Add QoS, multi broker supports, etc ...
  */
 
 #ifndef MARCEL_VERSION_H
 #define MARCEL_VERSION_H
 
-#define MARCEL_VERSION "9.0006"		/* Need to stay numerique as exposed to Lua 
+#define MARCEL_VERSION "9.0100"		/* Need to stay numerique as exposed to Lua 
 							 * VV.SSMM :
 							 * 	VV - Version
 							 * 	SS - SubVersion
