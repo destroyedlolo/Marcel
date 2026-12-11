@@ -61,7 +61,7 @@ The main interface to Marcel internals. The following functions are exposed :
   * **Marcel.ClientID()** - Returns Marcel's MQTT client ID
   * **Marcel.Hostname()** - Returns the host's name
   * **Marcel.Log( *level*, *message* )** - Log a message with the provided level
-  * **Marcel.MQTTPublish( *topic*, *payload* [, *retain* ] )** - Publish to MQTT
+  * **Marcel.MQTTPublish( *topic*, *payload* [, *retain* [, *qos* ] ] )** - Publish to MQTT (*qos* : `0` (default), `1` or `2`)
 
 ### Sections
 

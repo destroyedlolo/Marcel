@@ -35,6 +35,7 @@ struct Section {
 		/* MQTT */
 	const char *topic;
 	bool retained;			/* send MQTT retained message */
+	int qos;				/* QoS of publications and subscriptions (0 : default) */
 	bool (*processMsg)(struct Section *, const char *, char *);
 
 		/* options that may or may not used in this kind of section */

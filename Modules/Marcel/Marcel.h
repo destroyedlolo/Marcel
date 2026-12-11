@@ -102,7 +102,7 @@ extern int chksum(const char *s);
 extern char *stradd(char *p, const char *s, bool addspace);
 extern ssize_t socketreadline( int fd, char *l, size_t sz);
 extern void waitNextTick(struct timespec *next, double period);
-extern int mqttsubscribe(const char *topic);
+extern int mqttsubscribe(const char *topic, int qos);
 
 #endif
 

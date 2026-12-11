@@ -32,7 +32,7 @@ void notif_postconfInit(struct Section *asec){
 		/* No need to verify if s->section.topic is set as it is hard-coded during
 		 * section initialisation.
 		 */
-	if(mqttsubscribe(s->section.topic) != MQTTCLIENT_SUCCESS)	/* Error logged, retried after a broker reconnection */
+	if(mqttsubscribe(s->section.topic, s->section.qos) != MQTTCLIENT_SUCCESS)	/* Error logged, retried after a broker reconnection */
 		SectionError((struct Section *)s, true);
 }
 

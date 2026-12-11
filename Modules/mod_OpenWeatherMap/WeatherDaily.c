@@ -65,7 +65,7 @@ static void MeteoD(struct section_OWMQuery *ctx){
 						struct json_object *wod;
 						if( json_object_object_get_ex( wo, "dt", &wod) ){	/* Weather's data */
 							int lm = snprintf(l, MAXLINE, "%s/%d/time", ctx->section.topic, i) + 2;
-							owmPublish(ctx->section.uid, l, lm, "%u", json_object_get_int(wod));
+							owmPublish(&ctx->section, l, lm, "%u", json_object_get_int(wod));
 						} else {
 							publishLog('E', "[%s] Querying meteo : no dt", ctx->section.uid);
 							inerror = true;
@@ -75,7 +75,7 @@ static void MeteoD(struct section_OWMQuery *ctx){
 							struct json_object *swod;
 							if( json_object_object_get_ex( wod, "day", &swod) ){
 								int lm = snprintf(l, MAXLINE, "%s/%d/temperature/day", ctx->section.topic, i) + 2;
-								owmPublish(ctx->section.uid, l, lm, "%.2lf", json_object_get_double(swod));
+								owmPublish(&ctx->section, l, lm, "%.2lf", json_object_get_double(swod));
 							} else {
 								publishLog('E', "[%s] Querying meteo : no temp/day", ctx->section.uid);
 								inerror = true;
@@ -83,7 +83,7 @@ static void MeteoD(struct section_OWMQuery *ctx){
 
 							if( json_object_object_get_ex( wod, "night", &swod) ){
 								int lm = snprintf(l, MAXLINE, "%s/%d/temperature/night", ctx->section.topic, i) + 2;
-								owmPublish(ctx->section.uid, l, lm, "%.2lf", json_object_get_double(swod));
+								owmPublish(&ctx->section, l, lm, "%.2lf", json_object_get_double(swod));
 							} else {
 								publishLog('E', "[%s] Querying meteo : no temp/night", ctx->section.uid);
 								inerror = true;
@@ -91,7 +91,7 @@ static void MeteoD(struct section_OWMQuery *ctx){
 
 							if( json_object_object_get_ex( wod, "eve", &swod) ){
 								int lm = snprintf(l, MAXLINE, "%s/%d/temperature/evening", ctx->section.topic, i) + 2;
-								owmPublish(ctx->section.uid, l, lm, "%.2lf", json_object_get_double(swod));
+								owmPublish(&ctx->section, l, lm, "%.2lf", json_object_get_double(swod));
 							} else {
 								publishLog('E', "[%s] Querying meteo : no temp/eve", ctx->section.uid);
 								inerror = true;
@@ -99,7 +99,7 @@ static void MeteoD(struct section_OWMQuery *ctx){
 
 							if( json_object_object_get_ex( wod, "morn", &swod) ){
 								int lm = snprintf(l, MAXLINE, "%s/%d/temperature/morning", ctx->section.topic, i) + 2;
-								owmPublish(ctx->section.uid, l, lm, "%.2lf", json_object_get_double(swod));
+								owmPublish(&ctx->section, l, lm, "%.2lf", json_object_get_double(swod));
 							} else {
 								publishLog('E', "[%s] Querying meteo : no temp/morn", ctx->section.uid);
 								inerror = true;
@@ -117,7 +117,7 @@ static void MeteoD(struct section_OWMQuery *ctx){
 								const char *ts = json_object_get_string(swod);
 								if(!ts)
 									ts = "";
-								owmPublish(ctx->section.uid, l, lm, "%s", ts);	/* Data from the network */
+								owmPublish(&ctx->section, l, lm, "%s", ts);	/* Data from the network */
 							} else {
 								publishLog('E', "[%s] Querying meteo : no weather/description", ctx->section.uid);
 								inerror = true;
@@ -128,13 +128,13 @@ static void MeteoD(struct section_OWMQuery *ctx){
 								const char *ts = json_object_get_string(swod);
 								if(!ts)
 									ts = "";
-								owmPublish(ctx->section.uid, l, lm, "%s", ts);	/* Data from the network */
+								owmPublish(&ctx->section, l, lm, "%s", ts);	/* Data from the network */
 								int dayornight = (strlen(ts) > 2 && ts[2] == 'd');	/* i.e. "01d" */
 
 									/* Accurate weathear icon */
 								if( json_object_object_get_ex( wod, "id", &swod) ){
 									lm = snprintf(l, MAXLINE, "%s/%d/weather/acode", ctx->section.topic, i) + 2;	/* reuse the one of weather/code */
-									owmPublish(ctx->section.uid, l, lm, "%d", convWCode(json_object_get_int(swod), dayornight));
+									owmPublish(&ctx->section, l, lm, "%d", convWCode(json_object_get_int(swod), dayornight));
 								} else {
 									publishLog('E', "[%s] Querying meteo : no weather/id", ctx->section.uid);
 									inerror = true;
@@ -151,7 +151,7 @@ static void MeteoD(struct section_OWMQuery *ctx){
 
 						if( json_object_object_get_ex( wo, "pressure", &wod) ){
 							int lm = snprintf(l, MAXLINE, "%s/%d/pressure", ctx->section.topic, i) + 2;
-							owmPublish(ctx->section.uid, l, lm, "%.2lf", json_object_get_double(wod));
+							owmPublish(&ctx->section, l, lm, "%.2lf", json_object_get_double(wod));
 						} else {
 							publishLog('E', "[%s] Querying meteo : no pressure", ctx->section.uid);
 							inerror = true;
@@ -159,7 +159,7 @@ static void MeteoD(struct section_OWMQuery *ctx){
 
 						if( json_object_object_get_ex( wo, "clouds", &wod) ){
 							int lm = snprintf(l, MAXLINE, "%s/%d/clouds", ctx->section.topic, i) + 2;
-							owmPublish(ctx->section.uid, l, lm, "%d", json_object_get_int(wod));
+							owmPublish(&ctx->section, l, lm, "%d", json_object_get_int(wod));
 						} else {
 							publishLog('E', "[%s] Querying meteo : no clouds", ctx->section.uid);
 							inerror = true;
@@ -167,15 +167,15 @@ static void MeteoD(struct section_OWMQuery *ctx){
 
 						if( json_object_object_get_ex( wo, "snow", &wod) ){
 							int lm = snprintf(l, MAXLINE, "%s/%d/snow", ctx->section.topic, i) + 2;
-							owmPublish(ctx->section.uid, l, lm, "%d", json_object_get_int(wod));
+							owmPublish(&ctx->section, l, lm, "%d", json_object_get_int(wod));
 						} else {
 							int lm = snprintf(l, MAXLINE, "%s/%d/snow", ctx->section.topic, i) + 2;
-							owmPublish(ctx->section.uid, l, lm, "0");	/* No snow */
+							owmPublish(&ctx->section, l, lm, "0");	/* No snow */
 						}
 
 						if( json_object_object_get_ex( wo, "speed", &wod) ){
 							int lm = snprintf(l, MAXLINE, "%s/%d/wind/speed", ctx->section.topic, i) + 2;
-							owmPublish(ctx->section.uid, l, lm, "%.2lf", json_object_get_double(wod));
+							owmPublish(&ctx->section, l, lm, "%.2lf", json_object_get_double(wod));
 						} else {
 							publishLog('E', "[%s] Querying meteo : no speed", ctx->section.uid);
 							inerror = true;
@@ -183,7 +183,7 @@ static void MeteoD(struct section_OWMQuery *ctx){
 
 						if( json_object_object_get_ex( wo, "deg", &wod) ){
 							int lm = snprintf(l, MAXLINE, "%s/%d/wind/direction", ctx->section.topic, i) + 2;
-							owmPublish(ctx->section.uid, l, lm, "%d", json_object_get_int(wod));
+							owmPublish(&ctx->section, l, lm, "%d", json_object_get_int(wod));
 						} else {
 							publishLog('E', "[%s] Querying meteo : no deg", ctx->section.uid);
 							inerror = true;
@@ -233,11 +233,11 @@ static void MeteoD(struct section_OWMQuery *ctx){
 
 							int lm = snprintf(l, MAXLINE, "%s/sunrise", ctx->section.topic) + 2;
 							localtime_r(&now, &tmt);
-							owmPublish(ctx->section.uid, l, lm, "%02u:%02u", tmt.tm_hour, tmt.tm_min);
+							owmPublish(&ctx->section, l, lm, "%02u:%02u", tmt.tm_hour, tmt.tm_min);
 						
 							lm = snprintf(l, MAXLINE, "%s/sunrise/GMT", ctx->section.topic) + 2;
 							gmtime_r(&now, &tmt);
-							owmPublish(ctx->section.uid, l, lm, "%02u:%02u", tmt.tm_hour, tmt.tm_min);
+							owmPublish(&ctx->section, l, lm, "%02u:%02u", tmt.tm_hour, tmt.tm_min);
 							publishLog('T', "[%s] sunrise published", ctx->section.uid);
 						} else {
 							publishLog('E', "[%s] Querying meteo : no sunrise", ctx->section.uid);
@@ -249,11 +249,11 @@ static void MeteoD(struct section_OWMQuery *ctx){
 
 							int lm = snprintf(l, MAXLINE, "%s/sunset", ctx->section.topic) + 2;
 							localtime_r(&now, &tmt);
-							owmPublish(ctx->section.uid, l, lm, "%02u:%02u", tmt.tm_hour, tmt.tm_min);
+							owmPublish(&ctx->section, l, lm, "%02u:%02u", tmt.tm_hour, tmt.tm_min);
 						
 							lm = snprintf(l, MAXLINE, "%s/sunset/GMT", ctx->section.topic) + 2;
 							gmtime_r(&now, &tmt);
-							owmPublish(ctx->section.uid, l, lm, "%02u:%02u", tmt.tm_hour, tmt.tm_min);
+							owmPublish(&ctx->section, l, lm, "%02u:%02u", tmt.tm_hour, tmt.tm_min);
 							publishLog('T', "[%s] sunset published", ctx->section.uid);
 						} else {
 							publishLog('E', "[%s] Querying meteo : no sunset", ctx->section.uid);

@@ -73,6 +73,7 @@ struct Expectation_definition {
 	const char *topic;
 	const char *payload;
 	bool retained;			/* send MQTT retained message */
+	int qos;				/* QoS of the publication */
 
 		/* Lua user function */
 	const char *funcname;	/* User function to call on data arrival */
@@ -109,6 +110,7 @@ struct State_definition {
 		/* MQTT */
 	const char *topic;
 	bool retained;			/* send MQTT retained message */
+	int qos;				/* QoS of the publication */
 
 		/* Lua user function */
 	const char *funcname;	/* User function to call on data arrival */

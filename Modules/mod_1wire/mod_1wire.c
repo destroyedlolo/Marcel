@@ -47,7 +47,7 @@ void publishOwError(struct OwCommon *s, const char *emsg){
 	if(len >= (int)sizeof(payload))	/* truncated */
 		len = sizeof(payload) - 1;
 
-	if(mqttpublish(cfg.client, topic, len, payload, 0) == MQTTCLIENT_SUCCESS)
+	if(mqttpublishQoS(cfg.client, topic, len, payload, 0, s->section.qos) == MQTTCLIENT_SUCCESS)
 		s->alerted = true;
 }
 
@@ -73,7 +73,7 @@ void publishOwRecovery(struct OwCommon *s){
 	if(len >= (int)sizeof(payload))	/* truncated */
 		len = sizeof(payload) - 1;
 
-	if(mqttpublish(cfg.client, topic, len, payload, 0) == MQTTCLIENT_SUCCESS)
+	if(mqttpublishQoS(cfg.client, topic, len, payload, 0, s->section.qos) == MQTTCLIENT_SUCCESS)
 		s->alerted = false;	/* otherwise, let a chance for the next successful read */
 }
 
@@ -342,6 +342,8 @@ static bool m1_acceptSDirective( uint8_t sec_id, const char *directive ){
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "Topic=") )
 			return true;	/* Accepted */
+		else if( !strcmp(directive, "QoS=") )
+			return true;	/* Accepted */
 		else if( !strcmp(directive, "Func=") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "FailFunc=") )
@@ -366,6 +368,8 @@ static bool m1_acceptSDirective( uint8_t sec_id, const char *directive ){
 		else if( !strcmp(directive, "Retained") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "Topic=") )
+			return true;	/* Accepted */
+		else if( !strcmp(directive, "QoS=") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "Func=") )
 			return true;	/* Accepted */

@@ -85,7 +85,7 @@ void publishSectionStatus(struct Section *s){
 	char t[4];
 	sprintf(t, "%c,%c", isDisabled(s) ? '0':'1', s->inerror ? '1':'0');
 
-	mqttpublish(cfg.client, ttopic, 3, t, false);
+	mqttpublishQoS(cfg.client, ttopic, 3, t, false, s->qos);
 
 #ifdef DEBUG
 	publishLog('d', "\"%s\" status is \"%s\"", s->uid, t);
@@ -172,6 +172,7 @@ void initSection( struct Section *section, uint8_t module_id, uint8_t section_id
 
 	section->topic = NULL;
 	section->retained = false;
+	section->qos = 0;
 	section->processMsg = NULL;
 
 	section->keep = false;

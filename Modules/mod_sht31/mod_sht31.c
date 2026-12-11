@@ -195,10 +195,10 @@ static void *processSHT31(void *actx){
 
 					if(ret){
 						sprintf(t, "%.2f", valt);
-						mqttpublish(cfg.client, temptopic, strlen(t), t, 0);
+						mqttpublishQoS(cfg.client, temptopic, strlen(t), t, 0, s->section.qos);
 
 						sprintf(t, "%.2f", valh);
-						mqttpublish(cfg.client, humtopic, strlen(t), t, 0);
+						mqttpublishQoS(cfg.client, humtopic, strlen(t), t, 0, s->section.qos);
 					}
 				}
 			}
@@ -286,6 +286,8 @@ static bool mh_acceptSDirective( uint8_t sec_id, const char *directive ){
 		else if( !strcmp(directive, "Sample=") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "Topic=") )
+			return true;	/* Accepted */
+		else if( !strcmp(directive, "QoS=") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "Func=") )
 			return true;	/* Accepted */

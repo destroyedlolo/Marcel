@@ -203,6 +203,8 @@ static bool mt_acceptSDirective( uint8_t sec_id, const char *directive ){
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "Topic=") )
 			return true;	/* Accepted */
+		else if( !strcmp(directive, "QoS=") )
+			return true;	/* Accepted */
 
 		/* No custom message : we will use the default one */
 	}

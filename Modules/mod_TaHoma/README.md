@@ -167,6 +167,7 @@ When an event matches the criteria described above, an MQTT message is issued.
 * **expect_Topic=** Topic to publish to
 * **expect_forcePayload=** force the payload to publish to the provided value (optional, if not provided, the `value` of the event is published)
 * **expect_Retained** A retained message
+* **expect_QoS=** QoS of the message (`0`, `1` or `2`, `0` by default)
 
 > [!IMPORTANT]
 > Whatever the kind exposed by the TaHoma, the figure is published as a string using `json_object_to_json_string()`.
@@ -220,6 +221,7 @@ The **State=** subsection allows you to specify which state to look for and how 
 
 * **state_Topic=** Topic to publish to
 * **state_Retained** a retained message
+* **state_QoS=** QoS of the message (`0`, `1` or `2`, `0` by default)
 * **state_Disabled** this state is initially disabled
 * **state_DoNotSimulate** this state is ignored when Marcel is running in "Simulate" mode
 * **state_Func=** Acceptance function (**mod_Lua** needed).

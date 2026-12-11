@@ -23,7 +23,9 @@
 
 struct module_owm mod_owm;
 
-void owmPublish(const char *uid, char *l, int lm, const char *vfmt, ...){
+void owmPublish(struct Section *sec, char *l, int lm, const char *vfmt, ...){
+	const char *uid = sec->uid;
+
 	if(lm < 2 || lm >= MAXLINE){	/* snprintf() of the topic failed or was truncated */
 		publishLog('E', "[%s] Topic too long : not published", uid);
 		return;
@@ -39,7 +41,7 @@ void owmPublish(const char *uid, char *l, int lm, const char *vfmt, ...){
 		return;
 	}
 
-	mqttpublish(cfg.client, l, n, l+lm, 1);
+	mqttpublishQoS(cfg.client, l, n, l+lm, 1, sec->qos);
 }
 
 static int publishCustomFiguresOWM(struct Section *asection){
@@ -135,7 +137,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		assert( mod_owm.apikey );
 
 		if(cfg.verbose)
-			publishLog('C', "\tAPIkey : %s", mod_owm.apikey);
+			publishLog('C', "\tAPIkey : ******** (%zu characters)", strlen(mod_owm.apikey));	/* never displayed */
 
 		return ACCEPTED;
 	} else if((arg = striKWcmp(l,"*MeteoDaily="))){
@@ -220,6 +222,8 @@ static bool acceptSDirective( uint8_t sec_id, const char *directive ){
 		else if( !strcmp(directive, "Retained") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "Topic=") )
+			return true;	/* Accepted */
+		else if( !strcmp(directive, "QoS=") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "Sample=") )
 			return true;	/* Accepted */

@@ -64,7 +64,7 @@ void RTSCmd_postconfInit(struct Section *asec){
 #endif
 
 		/* Subscribing */
-	if(mqttsubscribe(s->section.topic) != MQTTCLIENT_SUCCESS)	/* Error logged, retried after a broker reconnection */
+	if(mqttsubscribe(s->section.topic, s->section.qos) != MQTTCLIENT_SUCCESS)	/* Error logged, retried after a broker reconnection */
 		SectionError((struct Section *)s, true);
 }
 

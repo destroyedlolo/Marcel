@@ -171,6 +171,8 @@ static bool mh_acceptSDirective( uint8_t sec_id, const char *directive ){
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "Topic=") )
 			return true;	/* Accepted */
+		else if( !strcmp(directive, "QoS=") )
+			return true;	/* Accepted */
 		else if( !strcmp(directive, "Func=") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "Device=") )
@@ -319,17 +321,17 @@ static void *processAXP20x(void *actx){
 						t[sep] = 0;
 						strcat(t, "/ac/voltage");
 						snprintf(val, sizeof(val), "%.02f", volt);
-						mqttpublish(cfg.client, t, strlen(val), val, 0);
+						mqttpublishQoS(cfg.client, t, strlen(val), val, 0, s->section.qos);
 
 						t[sep] = 0;
 						strcat(t, "/ac/current");
 						snprintf(val, sizeof(val), "%.02f", amp);
-						mqttpublish(cfg.client, t, strlen(val), val, 0);
+						mqttpublishQoS(cfg.client, t, strlen(val), val, 0, s->section.qos);
 
 						t[sep] = 0;
 						strcat(t, "/ac/power");
 						snprintf(val, sizeof(val), "%.02f", volt * amp / 1000);
-						mqttpublish(cfg.client, t, strlen(val), val, 0);
+						mqttpublishQoS(cfg.client, t, strlen(val), val, 0, s->section.qos);
 					} else if(cfg.verbose)
 						publishLog('d', "[%s/AC] AXP20x : Callback rejected the data", s->section.uid);
 				}
@@ -377,17 +379,17 @@ static void *processAXP20x(void *actx){
 						t[sep] = 0;
 						strcat(t, "/vbus/voltage");
 						snprintf(val, sizeof(val), "%.02f", volt);
-						mqttpublish(cfg.client, t, strlen(val), val, 0);
+						mqttpublishQoS(cfg.client, t, strlen(val), val, 0, s->section.qos);
 
 						t[sep] = 0;
 						strcat(t, "/vbus/current");
 						snprintf(val, sizeof(val), "%.02f", amp);
-						mqttpublish(cfg.client, t, strlen(val), val, 0);
+						mqttpublishQoS(cfg.client, t, strlen(val), val, 0, s->section.qos);
 
 						t[sep] = 0;
 						strcat(t, "/vbus/power");
 						snprintf(val, sizeof(val), "%.02f", volt * amp / 1000);
-						mqttpublish(cfg.client, t, strlen(val), val, 0);
+						mqttpublishQoS(cfg.client, t, strlen(val), val, 0, s->section.qos);
 					} else if(cfg.verbose)
 						publishLog('d', "[%s/VBUS] AXP20x : Callback rejected the data", s->section.uid);
 				}
@@ -427,7 +429,7 @@ static void *processAXP20x(void *actx){
 						t[sep] = 0;
 						strcat(t, "/ips/voltage");
 						snprintf(val, sizeof(val), "%.02f", volt);
-						mqttpublish(cfg.client, t, strlen(val), val, 0);
+						mqttpublishQoS(cfg.client, t, strlen(val), val, 0, s->section.qos);
 					} else if(cfg.verbose)
 						publishLog('d', "[%s/IPS] AXP20x : Callback rejected the data", s->section.uid);
 				}
@@ -467,7 +469,7 @@ static void *processAXP20x(void *actx){
 						t[sep] = 0;
 						strcat(t, "/temperature");
 						snprintf(val, sizeof(val), "%.02f", temp);
-						mqttpublish(cfg.client, t, strlen(val), val, 0);
+						mqttpublishQoS(cfg.client, t, strlen(val), val, 0, s->section.qos);
 					} else if(cfg.verbose)
 						publishLog('d', "[%s/Temperature] AXP20x : Callback rejected the data", s->section.uid);
 				}

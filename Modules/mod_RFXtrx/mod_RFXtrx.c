@@ -299,6 +299,8 @@ static bool mr_acceptSDirective( uint8_t sec_id, const char *directive ){
 			return true;
 		else if( !strcmp(directive, "Topic=") )
 			return true;
+		else if( !strcmp(directive, "QoS=") )
+			return true;	/* Accepted */
 		else if( !strcmp(directive, "RFXtrx=") )
 			return true;
 		else if( !strcmp(directive, "Func=") )

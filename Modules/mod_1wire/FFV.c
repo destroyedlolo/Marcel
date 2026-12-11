@@ -133,7 +133,7 @@ void *processFFV(void *actx){
 						if(publish){
 							publishLog('T', "[%s] -> %f", s->common.section.uid, compensated);
 							sprintf(l,"%.1f", compensated);
-							mqttpublish(cfg.client, s->common.section.topic, strlen(l), l, s->common.section.retained );
+							mqttpublishQoS(cfg.client, s->common.section.topic, strlen(l), l, s->common.section.retained, s->common.section.qos );
 						} else
 							publishLog('T', "[%s] UserFunction requested not to publish", s->common.section.uid);
 					}

@@ -83,7 +83,7 @@ void *processProbe (void *actx){
 #endif
 
 									if(ret){
-										mqttpublish(cfg.client, st->topic, strlen(l), (void *)l, st->retained );
+										mqttpublishQoS(cfg.client, st->topic, strlen(l), (void *)l, st->retained, st->qos );
 										if(cfg.debug)
 											publishLog('I', "[%s][%s] value \"%s\"", s->device.section.uid, st->state, l);
 									} else 

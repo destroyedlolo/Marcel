@@ -212,7 +212,7 @@ void *processEvent(void *actx){
 #endif
 
 										if(ret){
-											mqttpublish(cfg.client, e->topic, strlen(p), (void *)p, e->retained );
+											mqttpublishQoS(cfg.client, e->topic, strlen(p), (void *)p, e->retained, e->qos );
 											if(cfg.verbose)
 												publishLog('I', "[%s][%s] value \"%s\"", s->section.uid, e->uid, p);
 										} else 

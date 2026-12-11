@@ -76,7 +76,7 @@ static void so_postconfInit(struct Section *asec){
 #endif
 
 		/* Subscribing */
-	if(mqttsubscribe(s->section.topic) != MQTTCLIENT_SUCCESS)	/* Error logged, retried after a broker reconnection */
+	if(mqttsubscribe(s->section.topic, s->section.qos) != MQTTCLIENT_SUCCESS)	/* Error logged, retried after a broker reconnection */
 		SectionError((struct Section *)s, true);
 }
 
@@ -183,6 +183,8 @@ static bool mo_acceptSDirective( uint8_t sec_id, const char *directive ){
 		else if( !strcmp(directive, "DoNotSimulate") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "Topic=") )
+			return true;	/* Accepted */
+		else if( !strcmp(directive, "QoS=") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "Func=") )
 			return true;	/* Accepted */

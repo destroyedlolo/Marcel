@@ -85,7 +85,7 @@ static void fbxPublish(struct section_freeboxV5 *ctx, const char *name, const ch
 		return;
 	}
 
-	mqttpublish( cfg.client, topic, n, val, ctx->section.retained );
+	mqttpublishQoS( cfg.client, topic, n, val, ctx->section.retained, ctx->section.qos );
 	publishLog('T', "FreeboxV5 : %s -> %s", topic, val);
 }
 
@@ -272,6 +272,8 @@ static bool mfb_acceptSDirective( uint8_t sec_id, const char *directive ){
 			return true;
 		else if( !strcmp(directive, "Topic=") )
 			return true;
+		else if( !strcmp(directive, "QoS=") )
+			return true;	/* Accepted */
 		else if( !strcmp(directive, "Immediate") )
 			return true;
 		else if( !strcmp(directive, "Keep") )

@@ -150,7 +150,7 @@ void *process_UPS(void *actx){
 								ps++; *pe++ = 0;	/* Extract only the result */
 								char topic[ strlen(ctx->section.topic) + strlen(v->name) + 2 ];	/* + '/' + 0 */
 								sprintf( topic, "%s/%s", ctx->section.topic, v->name );
-								mqttpublish( cfg.client, topic, strlen(ps), ps, ctx->section.retained );
+								mqttpublishQoS( cfg.client, topic, strlen(ps), ps, ctx->section.retained, ctx->section.qos );
 								publishLog('T', "[%s] UPS : %s -> '%s'", ctx->section.uid, topic, ps);
 							}
 						}
@@ -240,6 +240,8 @@ static bool mu_acceptSDirective( uint8_t sec_id, const char *directive ){
 			return true;
 		else if( !strcmp(directive, "Topic=") )
 			return true;
+		else if( !strcmp(directive, "QoS=") )
+			return true;	/* Accepted */
 		else if( !strcmp(directive, "Host=") )
 			return true;
 		else if( !strcmp(directive, "Port=") )

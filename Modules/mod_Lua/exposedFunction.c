@@ -15,8 +15,8 @@
 
 static int lmPublish(lua_State *L){
 	int retain = 0;
-	if(lua_gettop(L) < 2 || lua_gettop(L) > 3){
-		publishLog('E', "In your Lua code, Publish() requires at least 2 arguments : topic, value and optionnaly retain");
+	if(lua_gettop(L) < 2 || lua_gettop(L) > 4){
+		publishLog('E', "In your Lua code, Publish() requires at least 2 arguments : topic, value and optionally retain and QoS");
 		return 0;
 	}
 
@@ -24,7 +24,13 @@ static int lmPublish(lua_State *L){
 				*val = luaL_checkstring(L, 2);
 	retain =  lua_toboolean(L, 3);
 
-	mqttpublish( cfg.client, topic, strlen(val), (void *)val, retain );
+	lua_Integer qos = luaL_optinteger(L, 4, 0);
+	if(qos < 0 || qos > 2){
+		publishLog('E', "In your Lua code, Publish()'s QoS must be 0, 1 or 2");
+		return 0;
+	}
+
+	mqttpublishQoS( cfg.client, topic, strlen(val), (void *)val, retain, (int)qos );
 
 	return 0;
 }

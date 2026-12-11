@@ -141,7 +141,7 @@ static void *processDPD(void *asec){
 
 
 		/* Subscribe */	
-	if(mqttsubscribe(s->section.topic) != MQTTCLIENT_SUCCESS)	/* Error logged, retried after a broker reconnection */
+	if(mqttsubscribe(s->section.topic, s->section.qos) != MQTTCLIENT_SUCCESS)	/* Error logged, retried after a broker reconnection */
 		SectionError((struct Section *)s, true);
 
 		/* processing loop */
@@ -183,7 +183,7 @@ static void *processDPD(void *asec){
 						int msg_len = snprintf( msg, sizeof(msg), DPD_MSG_INFO, "SNo", (int)s->section.sample );
 						if(msg_len >= (int)sizeof(msg))	/* truncated (can't happen) */
 							msg_len = sizeof(msg) - 1;
-						if( mqttpublish( cfg.client, topic, msg_len, msg, 0 ) == MQTTCLIENT_SUCCESS )
+						if( mqttpublishQoS( cfg.client, topic, msg_len, msg, 0, s->section.qos ) == MQTTCLIENT_SUCCESS )
 							s->dpdinerror = true;	/* otherwise let a chance for next run */
 					} else {	/* Sending to custom topic */
 						char topic[ strlen(s->notiftopic) + strlen(s->section.uid) + 2];	/* + '/' + 0 */
@@ -191,7 +191,7 @@ static void *processDPD(void *asec){
 						int msg_len = snprintf( msg, sizeof(msg), DPD_MSG_INFO, "No", (int)s->section.sample );
 						if(msg_len >= (int)sizeof(msg))	/* truncated (can't happen) */
 							msg_len = sizeof(msg) - 1;
-						if( mqttpublish( cfg.client, topic, msg_len, msg, 0 ) == MQTTCLIENT_SUCCESS )
+						if( mqttpublishQoS( cfg.client, topic, msg_len, msg, 0, s->section.qos ) == MQTTCLIENT_SUCCESS )
 							s->dpdinerror = true;	/* otherwise let a chance for next run */
 					}
 
@@ -216,7 +216,7 @@ static void *processDPD(void *asec){
 							char topic[strlen(s->section.uid) + 7]; /* "Alert/" + 1 */
 							strcpy( topic, "Alert/" );
 							strcat( topic, s->section.uid );
-							if( mqttpublish( cfg.client, topic, 1, "E", 0 ) == MQTTCLIENT_SUCCESS )
+							if( mqttpublishQoS( cfg.client, topic, 1, "E", 0, s->section.qos ) == MQTTCLIENT_SUCCESS )
 								s->dpdinerror = false;
 						} else {	/* Error topic defined */
 							char topic[ strlen(s->notiftopic) + strlen(s->section.uid) + 2];	/* + '/' + 0 */
@@ -229,7 +229,7 @@ static void *processDPD(void *asec){
 							strcpy( tmsg, msg_info );
 
 							sprintf( topic, "%s/%s", s->notiftopic, s->section.uid );
-							if( mqttpublish( cfg.client, topic, msglen, tmsg, 0 ) == MQTTCLIENT_SUCCESS )
+							if( mqttpublishQoS( cfg.client, topic, msglen, tmsg, 0, s->section.qos ) == MQTTCLIENT_SUCCESS )
 								s->dpdinerror = false;
 
 						}
@@ -309,6 +309,8 @@ static bool md_acceptSDirective( uint8_t sec_id, const char *directive ){
 		else if( !strcmp(directive, "Keep") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "Topic=") )
+			return true;	/* Accepted */
+		else if( !strcmp(directive, "QoS=") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "Func=") )
 			return true;	/* Accepted */

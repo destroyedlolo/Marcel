@@ -46,5 +46,5 @@ extern void *processWF3H(void *);
 	/* Publish "value" (vfmt, ...) to topic already in l[0..lm-2].
 	 * l is MAXLINE long. Topic or value too long -> error logged, nothing published.
 	 */
-extern void owmPublish(const char *uid, char *l, int lm, const char *vfmt, ...) PRINTF_LIKE(4,5);
+extern void owmPublish(struct Section *sec, char *l, int lm, const char *vfmt, ...) PRINTF_LIKE(4,5);
 #endif

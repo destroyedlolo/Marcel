@@ -33,4 +33,5 @@ extern int mqtttokcmp(register const char *s, register const char *t, const char
 
 /* Publish an MQTT message */
 extern int mqttpublish(MQTTClient client, const char *topic, int length, void *payload, int retained );
+extern int mqttpublishQoS(MQTTClient client, const char *topic, int length, void *payload, int retained, int qos );
 #endif

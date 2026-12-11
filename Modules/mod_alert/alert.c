@@ -118,7 +118,7 @@ void malert_postconfInit(struct Section *asec){
 		exit(EXIT_FAILURE);
 	}
 
-	if(s->section.topic && mqttsubscribe(s->section.topic) != MQTTCLIENT_SUCCESS)	/* Error logged, retried after a broker reconnection */
+	if(s->section.topic && mqttsubscribe(s->section.topic, s->section.qos) != MQTTCLIENT_SUCCESS)	/* Error logged, retried after a broker reconnection */
 		SectionError((struct Section *)s, true);
 }
 

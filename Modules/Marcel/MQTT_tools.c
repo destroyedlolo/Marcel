@@ -43,9 +43,10 @@ int mqtttokcmp(const char *s, const char *t, const char **rem){
 	return(*s - *t);
 }
 
-int mqttpublish(MQTTClient client, const char *topic, int length, void *payload, int retained ){ /* Custom wrapper to publish */
+int mqttpublishQoS(MQTTClient client, const char *topic, int length, void *payload, int retained, int qos ){ /* Custom wrapper to publish */
 	MQTTClient_message pubmsg = MQTTClient_message_initializer;
 	pubmsg.retained = retained;
+	pubmsg.qos = qos;
 	pubmsg.payloadlen = length;
 	pubmsg.payload = payload;
 
@@ -57,3 +58,6 @@ int mqttpublish(MQTTClient client, const char *topic, int length, void *payload,
 	return err;
 }
 
+int mqttpublish(MQTTClient client, const char *topic, int length, void *payload, int retained ){ /* QoS 0 */
+	return mqttpublishQoS(client, topic, length, payload, retained, 0);
+}

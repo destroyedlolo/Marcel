@@ -85,7 +85,7 @@ static void processProbe( struct section_1wAlarm *s){
 			SectionError((struct Section *)s, false);
 			if(publish){
 				publishLog('T', "[%s] -> %s", s->common.section.uid, l);
-				mqttpublish(cfg.client, s->common.section.topic, strlen(l), l, s->common.section.retained );
+				mqttpublishQoS(cfg.client, s->common.section.topic, strlen(l), l, s->common.section.retained, s->common.section.qos );
 			} else
 				publishLog('T', "[%s] UserFunction requested not to publish", s->common.section.uid);
 		}

@@ -319,7 +319,7 @@ static void initCommand(struct Section *asec){
 		publishLog('d', "[%s] url : \"%s\"", s->device.section.uid, s->device.target_url);
 
 		/* Subscribing */
-	if(mqttsubscribe(s->device.section.topic) != MQTTCLIENT_SUCCESS)	/* Error logged, retried after a broker reconnection */
+	if(mqttsubscribe(s->device.section.topic, s->device.section.qos) != MQTTCLIENT_SUCCESS)	/* Error logged, retried after a broker reconnection */
 		SectionError((struct Section *)s, true);
 }
 
@@ -656,9 +656,10 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 
 			if(*arg == '@'){	/* Read it from a file */
 				FILE *f = fopen(++arg, "r");
-				if(!f)
-					perror(arg);
-				else {
+				if(!f){	/* Configuration error : no assert() (abort()) */
+					publishLog('F', "[%s] TaHoma_token= : can't open '%s' : %s", (*section)->uid, arg, strerror(errno));
+					exit(EXIT_FAILURE);
+				} else {
 					char *tline = NULL;
 					size_t len = 0;
 				
@@ -682,10 +683,13 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 			} else
 				(*(struct section_TaHoma **)section)->token = strdup(arg);
 
-			assert( (*(struct section_TaHoma **)section)->token );
+			if(!(*(struct section_TaHoma **)section)->token){	/* Empty file or out of memory */
+				publishLog('F', "[%s] TaHoma_token= : no token", (*section)->uid);
+				exit(EXIT_FAILURE);
+			}
 
 			if(cfg.verbose)	/* Be verbose if requested */
-				publishLog('C', "\t\tToken : '%s'", (*(struct section_TaHoma **)section)->token);
+				publishLog('C', "\t\tToken : ******** (%zu characters)", strlen((*(struct section_TaHoma **)section)->token));	/* never displayed */
 			return ACCEPTED;
 		} else if((!strcmp(l,"DontVerifySSL"))){
 			acceptSectionDirective(*section, "DontVerifySSL");
@@ -736,6 +740,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 			nstate->dontSimulate = false;
 			nstate->topic = NULL;
 			nstate->retained = false;
+			nstate->qos = 0;
 			nstate->funcname = NULL;
 			nstate->funcid = LUA_REFNIL;
 
@@ -770,6 +775,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 			nstate->topic = NULL;
 			nstate->payload = NULL;
 			nstate->retained = false;
+			nstate->qos = 0;
 			nstate->funcname = NULL;
 			nstate->funcid = LUA_REFNIL;
 
@@ -795,6 +801,19 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 
 				if(cfg.verbose)
 					publishLog('C', "\t\t\tTopic : '%s'", state->topic);
+
+				return ACCEPTED;
+			} else if((arg = striKWcmp(l, "state_QoS="))){
+				acceptSectionDirective( *section, "state_QoS=" );
+
+				if(strlen(arg) != 1 || *arg < '0' || *arg > '2'){
+					publishLog('F', "[%s] state_QoS= : '%s' is not a valid QoS (0, 1 or 2)", (*section)->uid, arg);
+					exit(EXIT_FAILURE);
+				}
+				state->qos = *arg - '0';
+
+				if(cfg.verbose)
+					publishLog('C', "\t\t\tQoS : %d", state->qos);
 
 				return ACCEPTED;
 			} else if((!strcmp(l,"state_Retained"))){
@@ -896,6 +915,19 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 
 				if(cfg.verbose)
 					publishLog('C', "\t\t\tPayload : '%s'", expectation->payload);
+
+				return ACCEPTED;
+			} else if((arg = striKWcmp(l, "expect_QoS="))){
+				acceptSectionDirective( *section, "expect_QoS=" );
+
+				if(strlen(arg) != 1 || *arg < '0' || *arg > '2'){
+					publishLog('F', "[%s] expect_QoS= : '%s' is not a valid QoS (0, 1 or 2)", (*section)->uid, arg);
+					exit(EXIT_FAILURE);
+				}
+				expectation->qos = *arg - '0';
+
+				if(cfg.verbose)
+					publishLog('C', "\t\t\tQoS : %d", expectation->qos);
 
 				return ACCEPTED;
 			} else if((!strcmp(l,"expect_Retained"))){
@@ -1011,6 +1043,8 @@ static bool acceptSDirective( uint8_t sec_id, const char *directive ){
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "Topic=") )
 			return true;	/* Accepted */
+		else if( !strcmp(directive, "QoS=") )
+			return true;	/* Accepted */
 		else if( !strcmp(directive, "Func=") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "desc=") )
@@ -1028,6 +1062,8 @@ static bool acceptSDirective( uint8_t sec_id, const char *directive ){
 		if( !strcmp(directive, "state_Topic=") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "state_Retained") )
+			return true;	/* Accepted */
+		else if( !strcmp(directive, "state_QoS=") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "state_Disabled") )
 			return true;	/* Accepted */
@@ -1056,6 +1092,8 @@ static bool acceptSDirective( uint8_t sec_id, const char *directive ){
 		else if( !strcmp(directive, "expect_forcePayload=") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "expect_Retained") )
+			return true;	/* Accepted */
+		else if( !strcmp(directive, "expect_QoS=") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "expect_Disabled") )
 			return true;	/* Accepted */

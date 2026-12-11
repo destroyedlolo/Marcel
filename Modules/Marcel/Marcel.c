@@ -289,6 +289,7 @@ static MQTTClient_connectOptions conn_opts = MQTTClient_connectOptions_initializ
 static struct subscription {
 	struct subscription *next;
 	char *topic;
+	int qos;
 } *subscriptions = NULL;
 static pthread_mutex_t subscriptions_lock = PTHREAD_MUTEX_INITIALIZER;
 
@@ -297,9 +298,10 @@ static pthread_mutex_t subscriptions_lock = PTHREAD_MUTEX_INITIALIZER;
  * after a broker reconnection, even if this subscription fails).
  *
  * @param topic topic to subscribe to
+ * @param qos requested QoS (the broker may grant a lower one)
  * @return MQTTCLIENT_SUCCESS or paho's error code
  */
-int mqttsubscribe(const char *topic){
+int mqttsubscribe(const char *topic, int qos){
 	struct subscription *n = malloc(sizeof(struct subscription));
 	if(n)
 		n->topic = strdup(topic);	/* Not inside assert() : it would disappear with NDEBUG */
@@ -309,9 +311,10 @@ int mqttsubscribe(const char *topic){
 	}
 
 	pthread_mutex_lock(&subscriptions_lock);
+	n->qos = qos;
 	n->next = subscriptions;
 	subscriptions = n;
-	int err = MQTTClient_subscribe(cfg.client, topic, 0);
+	int err = MQTTClient_subscribe(cfg.client, topic, qos);
 	pthread_mutex_unlock(&subscriptions_lock);
 
 	if(err != MQTTCLIENT_SUCCESS)
@@ -323,7 +326,7 @@ int mqttsubscribe(const char *topic){
 static void resubscribe(void){
 	pthread_mutex_lock(&subscriptions_lock);
 	for(struct subscription *s = subscriptions; s; s = s->next){
-		int err = MQTTClient_subscribe(cfg.client, s->topic, 0);
+		int err = MQTTClient_subscribe(cfg.client, s->topic, s->qos);
 		if(err != MQTTCLIENT_SUCCESS)
 			publishLog('E', "Can't subscribe again to '%s' : %s", s->topic, MQTTClient_strerror(err));
 	}

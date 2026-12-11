@@ -155,6 +155,8 @@ static bool acceptSDirective( uint8_t sec_id, const char *directive ){
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "Topic=") )
 			return true;	/* Accepted */
+		else if( !strcmp(directive, "QoS=") )
+			return true;	/* Accepted */
 		else if( !strcmp(directive, "Func=") )
 			return true;	/* Accepted */
 		else if( !strcmp(directive, "Dir=") )
@@ -266,7 +268,7 @@ static void *handleNotification(void *amod){
 							sprintf(msg, "%s:%s", name, amsg);
 
 							publishLog('T', "[%s] -> %s", s->section.uid, msg);
-							mqttpublish(cfg.client, s->section.topic, sz, msg, s->section.retained);
+							mqttpublishQoS(cfg.client, s->section.topic, sz, msg, s->section.retained, s->section.qos);
 						} else
 							publishLog('T', "[%s] UserFunction requested not to publish", s->section.uid);
 						free(amsg);	/* in both cases */

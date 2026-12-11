@@ -14,6 +14,22 @@ Section's names can only contain letters (accented ones too, in UTF-8), digits, 
 (no leading, trailing or double space, no word starting by `-`).<br>
 As they are used in MQTT topics and in OS commands (i.e. `%t%` of *mod_alert*), any other character is refused.
 
+### MQTT Quality of Service
+
+All sections having a `Topic=` accept **QoS=** (`0`, `1` or `2`, `0` by default). It applies to all MQTT messages
+of the section : subscriptions, publications, alerts and status changes.
+
+* `0` is enough for figures published periodically : a lost message is replaced by the next one.
+* `1` (*at least once*) is useful for messages that are not repeated : commands, alerts, events, ...<br>
+**A message may then be received twice** : commands have to be idempotent (`Up`, `Down`, `On`, `Off` are;
+`Toggle` isn't).
+* `2` (*exactly once*) is the most expensive.
+
+> [!NOTE]
+> * The QoS doesn't keep messages while the broker is unreachable : they are lost.
+> * The broker may grant a lower QoS than requested (i.e. Mosquitto's `max_qos`).
+> * Marcel's own messages (logs, alerts counter, named notifications status) stay in QoS 0.
+
 ### Variables substitution
 
 Global substitution is applied across all configuration files:

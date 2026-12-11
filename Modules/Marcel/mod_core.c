@@ -196,6 +196,19 @@ static enum RC_readconf mc_readconf(uint8_t mid, const char *l, struct Section *
 				publishLog('C', "\t\tTopic : '%s'", (*section)->topic);
 
 			return ACCEPTED;
+		} else if((arg = striKWcmp(l, "QoS="))){
+			acceptSectionDirective( *section, "QoS=" );
+
+			if(strlen(arg) != 1 || *arg < '0' || *arg > '2'){
+				publishLog('F', "[%s] QoS= : '%s' is not a valid QoS (0, 1 or 2)", (*section)->uid, arg);
+				exit(EXIT_FAILURE);
+			}
+			(*section)->qos = *arg - '0';
+
+			if(cfg.verbose)
+				publishLog('C', "\t\tQoS : %d", (*section)->qos);
+
+			return ACCEPTED;
 		} else if(!strcmp(l, "Retained")){
 			acceptSectionDirective( *section, l );
 
