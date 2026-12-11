@@ -82,7 +82,7 @@ static enum RC_readconf mc_readconf(uint8_t mid, const char *l, struct Section *
 		}
 
 		cfg.StatusTopic = strdup( arg );
-		assert( cfg.StatusTopic );
+		CHECK_ALLOC( cfg.StatusTopic );
 		if(cfg.verbose)
 			publishLog('C', "\tStatus topic (Last Will) : '%s'", cfg.StatusTopic);
 		return ACCEPTED;
@@ -93,7 +93,7 @@ static enum RC_readconf mc_readconf(uint8_t mid, const char *l, struct Section *
 		}
 
 		cfg.User = strdup( arg );
-		assert( cfg.User );
+		CHECK_ALLOC( cfg.User );
 		if(cfg.verbose)
 			publishLog('C', "\tBroker's user : '%s'", cfg.User);
 		return ACCEPTED;
@@ -104,7 +104,7 @@ static enum RC_readconf mc_readconf(uint8_t mid, const char *l, struct Section *
 		}
 
 		cfg.Password = strdup( arg );
-		assert( cfg.Password );
+		CHECK_ALLOC( cfg.Password );
 		if(cfg.verbose)
 			publishLog('C', "\tBroker's password : ********");	/* never displayed */
 		return ACCEPTED;
@@ -209,7 +209,7 @@ static enum RC_readconf mc_readconf(uint8_t mid, const char *l, struct Section *
 			acceptSectionDirective( *section, "Topic=" );
 
 			(*section)->topic = strdup(arg);
-			assert((*section)->topic);
+			CHECK_ALLOC( (*section)->topic );
 
 			if(cfg.verbose)
 				publishLog('C', "\t\tTopic : '%s'", (*section)->topic);
@@ -274,7 +274,7 @@ static enum RC_readconf mc_readconf(uint8_t mid, const char *l, struct Section *
 			acceptSectionDirective( *section, "desc=" );
 
 			(*section)->desc = strdup(arg);
-			assert((*section)->desc);
+			CHECK_ALLOC( (*section)->desc );
 
 			if(cfg.verbose)
 				publishLog('C', "\t\tDescription : \"%s\"", (*section)->desc);
@@ -284,7 +284,7 @@ static enum RC_readconf mc_readconf(uint8_t mid, const char *l, struct Section *
 			acceptSectionDirective( *section, "ecom=" );
 
 			(*section)->ecom= strdup(arg);
-			assert((*section)->ecom);
+			CHECK_ALLOC( (*section)->ecom );
 
 			if(cfg.verbose)
 				publishLog('C', "\t\tEmbedded comment: \"%s\"", (*section)->ecom);
@@ -294,7 +294,7 @@ static enum RC_readconf mc_readconf(uint8_t mid, const char *l, struct Section *
 			acceptSectionDirective( *section, "group=" );
 
 			(*section)->group= strdup(arg);
-			assert((*section)->group);
+			CHECK_ALLOC( (*section)->group );
 
 			if(cfg.verbose)
 				publishLog('C', "\t\tGroup : \"%s\"", (*section)->group);
@@ -320,7 +320,7 @@ void init_module_core(){
 		/* Default values */
 	
 	cfg.ClientID = strdup(t);
-	assert(cfg.ClientID);
+	CHECK_ALLOC( cfg.ClientID );
 	cfg.Broker = "tcp://localhost:1883";
 	cfg.Brokers = NULL;
 	cfg.nbrokers = 0;

@@ -217,7 +217,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **as
 		if((arg = striKWcmp(l,"Host="))){
 			acceptSectionDirective(*asection, "Host=");
 			(*section)->host = strdup(arg);
-			assert( (*section)->host );
+			CHECK_ALLOC( (*section)->host );
 
 			if(cfg.verbose)
 				publishLog('C', "\t\tNUT's host : '%s'", (*section)->host);
@@ -234,9 +234,9 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **as
 		} else if((arg = striKWcmp(l,"Var="))){
 			acceptSectionDirective(*asection, "Var=");
 			struct var *v = malloc(sizeof(struct var));	/* New variable */
-			assert(v);
+			CHECK_ALLOC( v );
 			v->name = strdup( arg );
-			assert( v->name );
+			CHECK_ALLOC( v->name );
 
 			v->next = (*section)->var_list;	/* add it in the list */
 			(*section)->var_list = v;

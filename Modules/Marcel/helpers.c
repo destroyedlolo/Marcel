@@ -171,7 +171,7 @@ char *stradd(char *p, const char *s, bool addspace){
 
 	size_t asz = strlen(p);
 	char *np = realloc(p, strlen(p) + strlen(s) +1);
-	assert(np);
+	CHECK_ALLOC( np );
 	strcpy( np+asz, s );
 
 	return(np);
@@ -438,7 +438,7 @@ char *replaceVar( const char *arg, struct _VarSubstitution *lookup ){
 		sz, max=strlen(arg);		/* size of allocated area and max index */
 
 	char *s = malloc( sz=max+1 );	/* resulting string */
-	assert(s);
+	CHECK_ALLOC( s );
 
 	for(idx = idxd = 0; idx<max; idx++){
 		if(arg[idx] == '%'){
@@ -449,7 +449,7 @@ char *replaceVar( const char *arg, struct _VarSubstitution *lookup ){
 				if(!strncmp(arg+idx, t->var, t->lvar)){
 					sz += t->lval - t->lvar;
 					s = realloc(s, sz);
-					assert(s);
+					CHECK_ALLOC( s );
 					strcpy(s+idxd, t->val);		/* Insert the value */
 					idxd += t->lval;			/* Skip variable's content */
 					idx += t->lvar-1;			/* Skip variable's name */

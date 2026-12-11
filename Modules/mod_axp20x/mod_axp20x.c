@@ -107,7 +107,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		if((arg = striKWcmp(l,"Device="))){
 			acceptSectionDirective(*section, "Device=");
 			(*(struct section_axp20x **)section)->device = strdup(arg);
-			assert( (*(struct section_axp20x **)section)->device );
+			CHECK_ALLOC( (*(struct section_axp20x **)section)->device );
 
 			if(cfg.verbose)	/* Be verbose if requested */
 				publishLog('C', "\t\tDevice : '%s'", (*(struct section_axp20x **)section)->device);

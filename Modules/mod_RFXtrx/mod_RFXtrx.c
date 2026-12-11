@@ -162,9 +162,9 @@ static struct section_RFXtrx *newTransceiver(uint8_t mid, const char *name){
 	}
 
 	struct section_RFXtrx *nsection = malloc(sizeof(struct section_RFXtrx));
-	assert(nsection);
+	CHECK_ALLOC( nsection );
 	char *uid = strdup(name);
-	assert(uid);
+	CHECK_ALLOC( uid );
 	initSection( (struct Section *)nsection, mid, ST_RFXTRX, uid, "RFXtrx");
 
 	nsection->port = NULL;
@@ -200,7 +200,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 
 		struct section_RFXtrx *trx = newTransceiver(mid, "RFXtrx");
 		trx->port = strdup(arg);
-		assert( trx->port );
+		CHECK_ALLOC( trx->port );
 
 		publishLog('W', "Global RFXtrx_Port= is deprecated : use a '*RFXtrx=' section");
 		if(cfg.verbose)
@@ -217,9 +217,9 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		}
 
 		struct section_RTSCmd *nsection = malloc(sizeof(struct section_RTSCmd));
-		assert(nsection);
+		CHECK_ALLOC( nsection );
 		char *uid = strdup(arg);
-		assert(uid);
+		CHECK_ALLOC( uid );
 		initSection( (struct Section *)nsection, mid, ST_CMD, uid, "RTSCmd");
 
 		nsection->section.publishCustomFigures = publishCustomFiguresRTSCmd;
@@ -246,7 +246,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		if((arg = striKWcmp(l,"RFXtrx_Port="))){
 			acceptSectionDirective(*section, "RFXtrx_Port=");
 			((struct section_RFXtrx *)*section)->port = strdup(arg);
-			assert( ((struct section_RFXtrx *)*section)->port );
+			CHECK_ALLOC( ((struct section_RFXtrx *)*section)->port );
 
 			if(cfg.verbose)
 				publishLog('C', "\t\tPort : '%s'", ((struct section_RFXtrx *)*section)->port);
@@ -255,7 +255,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		} else if((arg = striKWcmp(l,"RFXtrx="))){
 			acceptSectionDirective(*section, "RFXtrx=");
 			((struct section_RTSCmd *)*section)->trxname = strdup(arg);
-			assert( ((struct section_RTSCmd *)*section)->trxname );
+			CHECK_ALLOC( ((struct section_RTSCmd *)*section)->trxname );
 
 			if(cfg.verbose)
 				publishLog('C', "\t\tRFXtrx : '%s'", ((struct section_RTSCmd *)*section)->trxname);

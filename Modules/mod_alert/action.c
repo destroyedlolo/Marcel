@@ -21,6 +21,12 @@
 #include <unistd.h>
 #include <sys/wait.h>
 
+	/* The REST server's response is not needed */
+static size_t discardResponse(void *ptr, size_t size, size_t nmemb, void *userdata){
+	(void)ptr; (void)userdata;
+	return size * nmemb;
+}
+
 	/* Timeout to apply to an action */
 static int actionTimeout(const struct actions *a, struct Section *sec){
 	if(sec)
@@ -239,10 +245,7 @@ void execRest(const struct actions *a, struct Section *sec, const char *title, c
 		curl_free(emsg);
 		curl_free(etitle);
 
-		FILE *fnull = fopen("/dev/null", "wb");
-		assert(fnull);
-
-		curl_easy_setopt(curl, CURLOPT_WRITEDATA, fnull);	/* avoid curl response to be outputted on STDOUT */
+		curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, discardResponse);	/* avoid curl response to be outputted on STDOUT */
 		curl_easy_setopt(curl, CURLOPT_URL, aurl);
 		if(unsafe){	/* DontVerifySSL : certificate not verified */
 			curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
@@ -261,7 +264,6 @@ void execRest(const struct actions *a, struct Section *sec, const char *title, c
 			SectionTimeoutOver(sec);
 
 		curl_easy_cleanup(curl);
-		fclose(fnull);
 	}
 }
 

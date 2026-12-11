@@ -288,7 +288,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		} else if((arg = striKWcmp(l,"NotificationTopic="))){
 			acceptSectionDirective(*section, "NotificationTopic=");
 			((struct section_dpd *)(*section))->notiftopic = strdup(arg);
-			assert(((struct section_dpd *)(*section))->notiftopic);
+			CHECK_ALLOC( ((struct section_dpd *)(*section))->notiftopic );
 
 			if(cfg.verbose)
 				publishLog('C', "\t\tNotification Topic : '%s'", ((struct section_dpd *)(*section))->notiftopic);

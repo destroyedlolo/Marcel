@@ -65,9 +65,9 @@ bool RiseAlert(const char *id, const char *msg, bool quiet){
 
 	if(!an){	/* Creating a new alert */
 		an = malloc( sizeof(struct alert) );
-		assert( an );
+		CHECK_ALLOC( an );
 		an->alert = strdup( id );
-		assert( an->alert );
+		CHECK_ALLOC( an->alert );
 		DLAdd( &mod_alert.alerts, (struct DLNode *)an );
 		pthread_mutex_unlock(&mod_alert.alerts_lock);
 

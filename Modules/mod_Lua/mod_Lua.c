@@ -157,7 +157,7 @@ static enum RC_readconf ml_readconf(uint8_t mid, const char *l, struct Section *
 		}
 
 		struct lscript *n = malloc(sizeof(struct lscript));
-		assert(n);
+		CHECK_ALLOC( n );
 
 		char rp[PATH_MAX];
 		if( !realpath(arg, rp) ){
@@ -166,7 +166,7 @@ static enum RC_readconf ml_readconf(uint8_t mid, const char *l, struct Section *
 		}
 		
 		n->script = strdup(rp);
-		assert(n->script);
+		CHECK_ALLOC( n->script );
 		n->next = NULL;
 
 			/* Links */
@@ -185,7 +185,7 @@ static enum RC_readconf ml_readconf(uint8_t mid, const char *l, struct Section *
 			acceptSectionDirective( *section, "Func=" );
 
 			(*section)->funcname = strdup(arg);
-			assert( (*section)->funcname );
+			CHECK_ALLOC( (*section)->funcname );
 
 			if(cfg.verbose)	/* Be verbose if requested */
 				publishLog('C', "\t\tFunction : %s", (*section)->funcname);
@@ -195,7 +195,7 @@ static enum RC_readconf ml_readconf(uint8_t mid, const char *l, struct Section *
 			acceptSectionDirective( *section, "Arg=" );
 
 			(*section)->arg = strdup(arg);
-			assert( (*section)->arg );
+			CHECK_ALLOC( (*section)->arg );
 
 			if(cfg.verbose)	/* Be verbose if requested */
 				publishLog('C', "\t\tArgument : %s", (*section)->arg);

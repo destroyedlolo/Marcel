@@ -211,13 +211,13 @@ const char *getFqID(struct Section *s){
 
 	if(s->group){
 		s->fqid = malloc(strlen(s->group) + strlen(s->uid) + strlen(s->kind) +3);	/* "_.\0" */
-		assert(s->fqid);
+		CHECK_ALLOC( s->fqid );
 		sprintf((char *)s->fqid, "%s.%s_%s", s->group, s->kind, s->uid);
 
 		return(s->fqid);
 	} else {
 		s->fqid = malloc(strlen(s->uid) + strlen(s->kind) +2);	/* "_\0" */
-		assert(s->fqid);
+		CHECK_ALLOC( s->fqid );
 		sprintf((char *)s->fqid, "%s_%s", s->kind, s->uid);
 
 		return(s->fqid);
@@ -234,8 +234,8 @@ const char *getFqID(struct Section *s){
  * @param kind clear text for section kind
  */
 void initSection( struct Section *section, uint8_t module_id, uint8_t section_id, const char *name, const char *akind){
-	assert( section );
-	assert( name );	/* as most of the time allocated by a strdup() */
+	CHECK_ALLOC( section );
+	CHECK_ALLOC( name );	/* as most of the time allocated by a strdup() */
 
 	if(!isValidName(*name == '$' ? name+1 : name)){
 		publishLog('F', "Invalid section name '%s' (allowed : [A-Za-z0-9_.-], accented characters and single spaces, no word starting by '-')", name);

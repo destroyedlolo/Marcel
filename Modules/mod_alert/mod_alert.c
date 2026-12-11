@@ -35,7 +35,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		}
 
 		(mod_alert.countertopic = strdup(arg));
-		assert( mod_alert.countertopic );
+		CHECK_ALLOC( mod_alert.countertopic );
 
 		if(cfg.verbose)	/* Be verbose if requested */
 			publishLog('C', "\tAlerts Counter's Topic set to \"%s\"", mod_alert.countertopic);
@@ -93,7 +93,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		}
 
 		struct namednotification *nnamed = malloc(sizeof(struct namednotification));
-		assert(nnamed);
+		CHECK_ALLOC( nnamed );
 		nnamed->next = mod_alert.nnotif;
 		nnamed->actions.url = NULL;
 		nnamed->actions.cmd = NULL;
@@ -197,7 +197,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		if((arg = striKWcmp(l,"RESTUrl="))){
 			if(named){	/* Named notification */
 				named->actions.url = strdup(arg);
-				assert( named->actions.url );
+				CHECK_ALLOC( named->actions.url );
 
 				if(cfg.verbose)
 					publishLog('C', "\t\tRESTUrl : '%s'", named->actions.url);
@@ -206,7 +206,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 			} else {	/* Unamed notification or alert */
 				acceptSectionDirective(*section, "RESTUrl=");
 				((struct section_unnamednotification *)(*section))->actions.url = strdup(arg);
-				assert(((struct section_unnamednotification *)(*section))->actions.url);
+				CHECK_ALLOC( ((struct section_unnamednotification *)(*section))->actions.url );
 
 				if(cfg.verbose)
 					publishLog('C', "\t\tRESTUrl : '%s'", ((struct section_unnamednotification *)(*section))->actions.url);
@@ -216,7 +216,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		} else	if((arg = striKWcmp(l,"OSCmd="))){
 			if(named){	/* Named notification */
 				named->actions.cmd = strdup(arg);
-				assert( named->actions.cmd );
+				CHECK_ALLOC( named->actions.cmd );
 
 				if(cfg.verbose)
 					publishLog('C', "\t\tOSCmd : '%s'", named->actions.cmd);
@@ -225,7 +225,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 			} else {	/* Unamed notification or alert */
 				acceptSectionDirective(*section, "OSCmd=");
 				((struct section_unnamednotification *)(*section))->actions.cmd = strdup(arg);
-				assert(((struct section_unnamednotification *)(*section))->actions.cmd);
+				CHECK_ALLOC( ((struct section_unnamednotification *)(*section))->actions.cmd );
 
 				if(cfg.verbose)
 					publishLog('C', "\t\tOSCmd : '%s'", ((struct section_unnamednotification *)(*section))->actions.cmd);

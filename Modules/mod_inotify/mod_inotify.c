@@ -110,7 +110,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		if((arg = striKWcmp(l,"On=")) || (arg = striKWcmp(l,"Dir="))){
 			acceptSectionDirective(*section, "On=");
 			(*(struct section_Look4Change **)section)->dir = strdup(arg);
-			assert( (*(struct section_Look4Change **)section)->dir );
+			CHECK_ALLOC( (*(struct section_Look4Change **)section)->dir );
 
 			if(cfg.verbose)	/* Be verbose if requested */
 				publishLog('C', "\t\tOn : '%s'", (*(struct section_Look4Change **)section)->dir);
@@ -234,7 +234,7 @@ static void *handleNotification(void *amod){
 
 						if(!amsg){	/* No known flag */
 							amsg = strdup("");
-							assert(amsg);
+							CHECK_ALLOC( amsg );
 						}
 
 						bool publish = true;

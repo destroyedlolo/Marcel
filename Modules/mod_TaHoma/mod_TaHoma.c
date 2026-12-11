@@ -612,7 +612,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		if((arg = striKWcmp(l,"TaHoma_host="))){
 			acceptSectionDirective(*section, "TaHoma_host=");
 			(*(struct section_TaHoma **)section)->hostname = strdup(arg);
-			assert( (*(struct section_TaHoma **)section)->hostname );
+			CHECK_ALLOC( (*(struct section_TaHoma **)section)->hostname );
 
 			if(cfg.verbose)	/* Be verbose if requested */
 				publishLog('C', "\t\tHostname : '%s'", (*(struct section_TaHoma **)section)->hostname);
@@ -620,15 +620,19 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		} else if((arg = striKWcmp(l,"TaHoma_address="))){
 			acceptSectionDirective(*section, "TaHoma_address=");
 			(*(struct section_TaHoma **)section)->ip = strdup(arg);
-			assert( (*(struct section_TaHoma **)section)->ip );
+			CHECK_ALLOC( (*(struct section_TaHoma **)section)->ip );
 
 			if(cfg.verbose)	/* Be verbose if requested */
 				publishLog('C', "\t\tAddress : '%s'", (*(struct section_TaHoma **)section)->ip);
 			return ACCEPTED;
 		} else if((arg = striKWcmp(l,"TaHoma_port="))){
 			acceptSectionDirective(*section, "TaHoma_port=");
-			(*(struct section_TaHoma **)section)->port = atol(arg);
-			assert( (*(struct section_TaHoma **)section)->port );
+			long port = atol(arg);
+			if(port <= 0 || port > 65535){
+				publishLog('F', "[%s] TaHoma_port= : '%s' is not a valid port", (*section)->uid, arg);
+				exit(EXIT_FAILURE);
+			}
+			(*(struct section_TaHoma **)section)->port = port;
 
 			if(cfg.verbose)	/* Be verbose if requested */
 				publishLog('C', "\t\tPort : %d", (*(struct section_TaHoma **)section)->port);
@@ -701,7 +705,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		} else if((arg = striKWcmp(l,"TaHoma="))){
 			acceptSectionDirective(*section, "TaHoma=");
 			(*(struct section_Probe **)section)->device.TaHoma = strdup(arg);
-			assert((*(struct section_Probe **)section)->device.TaHoma);
+			CHECK_ALLOC( (*(struct section_Probe **)section)->device.TaHoma );
 
 			if(cfg.verbose)	/* Be verbose if requested */
 				publishLog('C', "\t\tTaHoma : '%s'", (*(struct section_Probe **)section)->device.TaHoma);
@@ -709,7 +713,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		} else if((arg = striKWcmp(l,"Command="))){
 			acceptSectionDirective(*section, "Command=");
 			(*(struct section_AcCommand **)section)->command = strdup(arg);
-			assert((*(struct section_AcCommand **)section)->command);
+			CHECK_ALLOC( (*(struct section_AcCommand **)section)->command );
 
 			if(cfg.verbose)	/* Be verbose if requested */
 				publishLog('C', "\t\tCommand : '%s'", (*(struct section_AcCommand **)section)->command);
@@ -717,7 +721,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		} else if((arg = striKWcmp(l,"url="))){
 			acceptSectionDirective(*section, "url=");
 			(*(struct section_Probe **)section)->device.url = strdup(arg);
-			assert((*(struct section_Probe **)section)->device.url);
+			CHECK_ALLOC( (*(struct section_Probe **)section)->device.url );
 
 			if(cfg.verbose)	/* Be verbose if requested */
 				publishLog('C', "\t\tURL : '%s'", (*(struct section_Probe **)section)->device.url);
@@ -733,9 +737,9 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 			}
 
 			struct State_definition *nstate = malloc(sizeof(struct State_definition));	/* Allocate a new state */
-			assert(nstate);
+			CHECK_ALLOC( nstate );
 			nstate->state = strdup(arg);
-			assert(nstate->state);
+			CHECK_ALLOC( nstate->state );
 			nstate->disabled = false;
 			nstate->dontSimulate = false;
 			nstate->topic = NULL;
@@ -762,10 +766,10 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 			}
 
 			struct Expectation_definition *nstate = malloc(sizeof(struct Expectation_definition));	/* Allocate a new expectation */
-			assert(nstate);
+			CHECK_ALLOC( nstate );
 
 			nstate->uid = strdup(arg);
-			assert(nstate->uid);
+			CHECK_ALLOC( nstate->uid );
 			nstate->event = NULL;
 			nstate->url = NULL;
 			nstate->state = NULL;
@@ -797,7 +801,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 				acceptSectionDirective( *section, "state_Topic=" );
 
 				state->topic = strdup(arg);
-				assert(state->topic);
+				CHECK_ALLOC( state->topic );
 
 				if(cfg.verbose)
 					publishLog('C', "\t\t\tTopic : '%s'", state->topic);
@@ -842,7 +846,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 				acceptSectionDirective( *section, "state_Func=" );
 
 				state->funcname = strdup(arg);
-				assert(state->funcname);
+				CHECK_ALLOC( state->funcname );
 
 				if(cfg.verbose)
 					publishLog('C', "\t\t\tFunc : '%s'", state->funcname);
@@ -861,7 +865,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 				acceptSectionDirective( *section, "expect_Event=" );
 
 				expectation->event = strdup(arg);
-				assert(expectation->event);
+				CHECK_ALLOC( expectation->event );
 
 				if(cfg.verbose)
 					publishLog('C', "\t\t\tEvent's name : '%s'", expectation->event);
@@ -871,7 +875,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 				acceptSectionDirective( *section, "expect_deviceURL=" );
 
 				expectation->url = strdup(arg);
-				assert(expectation->url);
+				CHECK_ALLOC( expectation->url );
 
 				if(cfg.verbose)
 					publishLog('C', "\t\t\tDevice's URL : '%s'", expectation->url);
@@ -881,7 +885,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 				acceptSectionDirective( *section, "expect_state=" );
 
 				expectation->state= strdup(arg);
-				assert(expectation->state);
+				CHECK_ALLOC( expectation->state );
 
 				if(cfg.verbose)
 					publishLog('C', "\t\t\tState : '%s'", expectation->state);
@@ -891,7 +895,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 				acceptSectionDirective( *section, "expect_value=" );
 
 				expectation->value= strdup(arg);
-				assert(expectation->value);
+				CHECK_ALLOC( expectation->value );
 
 				if(cfg.verbose)
 					publishLog('C', "\t\t\tValue : '%s'", expectation->value);
@@ -901,7 +905,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 				acceptSectionDirective( *section, "expect_Topic=" );
 
 				expectation->topic = strdup(arg);
-				assert(expectation->topic);
+				CHECK_ALLOC( expectation->topic );
 
 				if(cfg.verbose)
 					publishLog('C', "\t\t\tTopic : '%s'", expectation->topic);
@@ -911,7 +915,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 				acceptSectionDirective( *section, "expect_forcePayload=" );
 
 				expectation->payload= strdup(arg);
-				assert(expectation->payload);
+				CHECK_ALLOC( expectation->payload );
 
 				if(cfg.verbose)
 					publishLog('C', "\t\t\tPayload : '%s'", expectation->payload);
@@ -956,7 +960,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 				acceptSectionDirective( *section, "expect_Func=" );
 
 				expectation->funcname = strdup(arg);
-				assert(expectation->funcname);
+				CHECK_ALLOC( expectation->funcname );
 
 				if(cfg.verbose)
 					publishLog('C', "\t\t\tFunc : '%s'", expectation->funcname);

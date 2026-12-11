@@ -21,7 +21,7 @@ static void subTopic( uint8_t mid ){
 	(void)mid;	/* unused : imposed by postconfInit()'s API */
 		/* Sections */
 	mod_OnOff.topic = malloc( strlen(cfg.ClientID) + 9);	/* "/OnOff/#" + \0 */
-	assert( mod_OnOff.topic );
+	CHECK_ALLOC( mod_OnOff.topic );
 	sprintf( mod_OnOff.topic, "%s/OnOff/#", cfg.ClientID );
 
 	if(cfg.verbose)
@@ -33,7 +33,7 @@ static void subTopic( uint8_t mid ){
 
 		/* Named Notification */
 	mod_OnOff.NNtopic = malloc( strlen(cfg.ClientID) + 19);	/* "/NamedNotifOnOff/#" + \0 */
-	assert( mod_OnOff.NNtopic );
+	CHECK_ALLOC( mod_OnOff.NNtopic );
 	sprintf( mod_OnOff.NNtopic, "%s/NamedNotifOnOff/#", cfg.ClientID );
 	
 	if(cfg.verbose)

@@ -25,6 +25,7 @@
 #define MARCEL_H
 
 #include <stdbool.h>
+#include <stdlib.h>
 #include <stdint.h>
 #include <sys/types.h>	/* ssize_t */
 #include <time.h>
@@ -108,6 +109,16 @@ extern ssize_t socketreadline( int fd, char *l, size_t sz);
 extern void waitNextTick(struct timespec *next, double period);
 extern int mqttsubscribe(const char *topic, int qos);
 extern uint32_t strhash(const char *);
+
+	/* Allocation's check : nothing sensible can be done without memory.
+	 * Not an assert() : it would disappear when compiled with NDEBUG.
+	 */
+#define CHECK_ALLOC(p) do { \
+	if(!(p)){ \
+		publishLog('F', "%s:%d : out of memory", __FILE__, __LINE__); \
+		exit(EXIT_FAILURE); \
+	} \
+} while(0)
 extern void socketTimeouts(int fd, int timeout);
 extern bool socketTimedOut(void);
 

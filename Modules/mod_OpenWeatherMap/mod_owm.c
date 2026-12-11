@@ -134,7 +134,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		}
 
 		mod_owm.apikey = strdup(arg);
-		assert( mod_owm.apikey );
+		CHECK_ALLOC( mod_owm.apikey );
 
 		if(cfg.verbose)
 			publishLog('C', "\tAPIkey : ******** (%zu characters)", strlen(mod_owm.apikey));	/* never displayed */
@@ -184,7 +184,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		if((arg = striKWcmp(l,"City="))){
 			acceptSectionDirective(*section, "City=");
 			(*(struct section_OWMQuery **)section)->city = strdup(arg);
-			assert( (*(struct section_OWMQuery **)section)->city );
+			CHECK_ALLOC( (*(struct section_OWMQuery **)section)->city );
 
 			if(cfg.verbose)	/* Be verbose if requested */
 				publishLog('C', "\t\tCity : '%s'", (*(struct section_OWMQuery **)section)->city);
@@ -192,7 +192,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		} else if((arg = striKWcmp(l,"Units="))){
 			acceptSectionDirective(*section, "Units=");
 			(*(struct section_OWMQuery **)section)->units = strdup(arg);
-			assert( (*(struct section_OWMQuery **)section)->units );
+			CHECK_ALLOC( (*(struct section_OWMQuery **)section)->units );
 
 			if(cfg.verbose)	/* Be verbose if requested */
 				publishLog('C', "\t\tUnits : '%s'", (*(struct section_OWMQuery **)section)->units);
@@ -200,7 +200,7 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 		} else if((arg = striKWcmp(l,"Lang="))){
 			acceptSectionDirective(*section, "Lang=");
 			(*(struct section_OWMQuery **)section)->lang = strdup(arg);
-			assert( (*(struct section_OWMQuery **)section)->lang );
+			CHECK_ALLOC( (*(struct section_OWMQuery **)section)->lang );
 
 			if(cfg.verbose)	/* Be verbose if requested */
 				publishLog('C', "\t\tLanguage : '%s'", (*(struct section_OWMQuery **)section)->lang);
