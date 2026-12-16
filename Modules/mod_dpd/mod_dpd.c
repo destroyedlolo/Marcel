@@ -183,7 +183,7 @@ static void *processDPD(void *asec){
 						int msg_len = snprintf( msg, sizeof(msg), DPD_MSG_INFO, "SNo", (int)s->section.sample );
 						if(msg_len >= (int)sizeof(msg))	/* truncated (can't happen) */
 							msg_len = sizeof(msg) - 1;
-						if( mqttpublishQoS( cfg.client, topic, msg_len, msg, 0, s->section.qos ) == MQTTCLIENT_SUCCESS )
+						if( mqttpublishQoS( cfg.client, topic, msg_len, msg, 0, alertQoS(&s->section) ) == MQTTCLIENT_SUCCESS )
 							s->dpdinerror = true;	/* otherwise let a chance for next run */
 					} else {	/* Sending to custom topic */
 						char topic[ strlen(s->notiftopic) + strlen(s->section.uid) + 2];	/* + '/' + 0 */
@@ -191,7 +191,7 @@ static void *processDPD(void *asec){
 						int msg_len = snprintf( msg, sizeof(msg), DPD_MSG_INFO, "No", (int)s->section.sample );
 						if(msg_len >= (int)sizeof(msg))	/* truncated (can't happen) */
 							msg_len = sizeof(msg) - 1;
-						if( mqttpublishQoS( cfg.client, topic, msg_len, msg, 0, s->section.qos ) == MQTTCLIENT_SUCCESS )
+						if( mqttpublishQoS( cfg.client, topic, msg_len, msg, 0, notificationQoS(&s->section) ) == MQTTCLIENT_SUCCESS )
 							s->dpdinerror = true;	/* otherwise let a chance for next run */
 					}
 
@@ -216,7 +216,7 @@ static void *processDPD(void *asec){
 							char topic[strlen(s->section.uid) + 7]; /* "Alert/" + 1 */
 							strcpy( topic, "Alert/" );
 							strcat( topic, s->section.uid );
-							if( mqttpublishQoS( cfg.client, topic, 1, "E", 0, s->section.qos ) == MQTTCLIENT_SUCCESS )
+							if( mqttpublishQoS( cfg.client, topic, 1, "E", 0, alertQoS(&s->section) ) == MQTTCLIENT_SUCCESS )
 								s->dpdinerror = false;
 						} else {	/* Error topic defined */
 							char topic[ strlen(s->notiftopic) + strlen(s->section.uid) + 2];	/* + '/' + 0 */
@@ -229,7 +229,7 @@ static void *processDPD(void *asec){
 							strcpy( tmsg, msg_info );
 
 							sprintf( topic, "%s/%s", s->notiftopic, s->section.uid );
-							if( mqttpublishQoS( cfg.client, topic, msglen, tmsg, 0, s->section.qos ) == MQTTCLIENT_SUCCESS )
+							if( mqttpublishQoS( cfg.client, topic, msglen, tmsg, 0, notificationQoS(&s->section) ) == MQTTCLIENT_SUCCESS )
 								s->dpdinerror = false;
 
 						}

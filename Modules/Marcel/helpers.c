@@ -350,7 +350,9 @@ void publishLog( char l, const char *msg, ...){
 		sprintf(ttopic, "%s%s", cfg.ClientID, sub);
 		vsnprintf(tmsg, sizeof(tmsg), msg, args);
 
-		mqttpublish( cfg.client, ttopic, strlen(tmsg), tmsg, 0);
+		mqttpublishQoS( cfg.client, ttopic, strlen(tmsg), tmsg, 0,
+			(l=='E' || l=='F') ? cfg.LogQoS : 0	/* Only errors : other logs may be numerous */
+		);
 
 		va_end(args);
 		publishing = false;

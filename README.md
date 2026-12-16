@@ -171,6 +171,11 @@ As of version 7.07, the following topics have been added (if **mod_alert** enabl
 * **%*MarcelID*%/Log/Corrected** : send corrected alerts
 * amount of active alerts, on the topic set by **mod_alert**'s `AlertsCounterTopic=` (i.e. `%ClientID%/AlertsCounter`)
 
+Logs are published in QoS 0, except `Log/Fatal` and `Log/Error` which use **LogQoS=** (see [Marcel's directives](Modules/Marcel/README.md)).
+Other levels may be numerous : with a higher QoS, waiting for acknowledgements could saturate the client.<br>
+`Fatal` and `Error` logs are always written on *stderr* as well (so in the system journal) : this is the reliable channel,
+MQTT is for live monitoring (nothing is kept while the broker is unreachable, whatever the QoS).
+
 ## Status change
 ### Section
 As of 8.3, Marcel reports section status changes to topic<br>

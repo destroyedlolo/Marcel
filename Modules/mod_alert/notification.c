@@ -32,7 +32,7 @@ void notif_postconfInit(struct Section *asec){
 		/* No need to verify if s->section.topic is set as it is hard-coded during
 		 * section initialisation.
 		 */
-	if(mqttsubscribe(s->section.topic, s->section.qos) != MQTTCLIENT_SUCCESS)	/* Error logged, retried after a broker reconnection */
+	if(mqttsubscribe(s->section.topic, notificationQoS(&s->section)) != MQTTCLIENT_SUCCESS)	/* Error logged, retried after a broker reconnection */
 		SectionError((struct Section *)s, true);
 }
 
@@ -145,7 +145,7 @@ void publishNNStatus(struct namednotification *nn){
 		0
 	};
 
-	mqttpublish(cfg.client, ttopic, 1, t, false);
+	mqttpublishQoS(cfg.client, ttopic, 1, t, false, cfg.NotificationQoS);
 
 #ifdef DEBUG
 	publishLog('d', "Named Notification \"%c\" status is \"%s\"", nn->name, t);

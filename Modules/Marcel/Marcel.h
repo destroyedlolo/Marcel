@@ -52,6 +52,9 @@ extern struct Config {
 	char **Brokers;			/* All brokers' URL, tried in order (Broker= may be repeated) */
 	int nbrokers;			/* Number of Broker= */
 	const char *StatusTopic;	/* Last Will topic ("online"/"offline"), NULL if not used */
+	int AlertQoS;			/* Minimal QoS of alerts (AlertQoS=) */
+	int NotificationQoS;	/* Minimal QoS of notifications (NotificationQoS=) */
+	int LogQoS;				/* QoS of errors and fatal errors logs (LogQoS=) */
 	const char *ClientID;	/* Marcel client id : must be unique among a broker clients */
 	const char *User;		/* Broker's authentication (NULL if anonymous) */
 	const char *Password;

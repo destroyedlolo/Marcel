@@ -53,7 +53,7 @@ void publishOwError(struct OwCommon *s, const char *emsg){
 	if(len >= (int)sizeof(payload))	/* truncated */
 		len = sizeof(payload) - 1;
 
-	if(mqttpublishQoS(cfg.client, topic, len, payload, 0, s->section.qos) == MQTTCLIENT_SUCCESS)
+	if(mqttpublishQoS(cfg.client, topic, len, payload, 0, alertQoS(&s->section)) == MQTTCLIENT_SUCCESS)
 		s->alerted = true;
 }
 
@@ -79,7 +79,7 @@ void publishOwRecovery(struct OwCommon *s){
 	if(len >= (int)sizeof(payload))	/* truncated */
 		len = sizeof(payload) - 1;
 
-	if(mqttpublishQoS(cfg.client, topic, len, payload, 0, s->section.qos) == MQTTCLIENT_SUCCESS)
+	if(mqttpublishQoS(cfg.client, topic, len, payload, 0, alertQoS(&s->section)) == MQTTCLIENT_SUCCESS)
 		s->alerted = false;	/* otherwise, let a chance for the next successful read */
 }
 

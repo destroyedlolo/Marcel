@@ -21,6 +21,8 @@ set the concerned section in error, other sections keep running.
 (30 s by default, 5 s for *mod_RFXtrx*'s commands). Previously, some of them could block forever.
 On timeout, the section is set in error and an alert is raised. **An `OSCmd=` running longer than its
 timeout is now killed.**
+- New global **AlertQoS=** and **NotificationQoS=** directives : minimal QoS of alerts and notifications.
+- New global **LogQoS=** directive : QoS of `Log/Fatal` and `Log/Error` (other logs stay in QoS 0).
 - New **QoS=** directive for all sections having a topic (`state_QoS=` and `expect_QoS=` for TaHoma's
 states and expectations). `0` by default, so nothing changes if it is not used.
 - **Broker connection lost** : Marcel reconnects (every 10 seconds, forever) and subscribes again to its topics.

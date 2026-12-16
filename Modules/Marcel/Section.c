@@ -127,7 +127,7 @@ void SectionTimeout(struct Section *s, bool alert, const char *fmt, ...){
 		if(len >= (int)sizeof(payload))
 			len = sizeof(payload) - 1;
 
-		if(mqttpublishQoS(cfg.client, topic, len, payload, 0, s->qos) == MQTTCLIENT_SUCCESS)
+		if(mqttpublishQoS(cfg.client, topic, len, payload, 0, alertQoS(s)) == MQTTCLIENT_SUCCESS)
 			s->toalerted = true;	/* otherwise, let a chance for the next timeout */
 	}
 }
@@ -147,7 +147,7 @@ void SectionTimeoutOver(struct Section *s){
 		sprintf(topic, "Alert/%s", s->uid);
 
 		const char *payload = "Responding again";	/* Not starting by 'S' : the alert is over */
-		if(mqttpublishQoS(cfg.client, topic, strlen(payload), (void *)payload, 0, s->qos) != MQTTCLIENT_SUCCESS)
+		if(mqttpublishQoS(cfg.client, topic, strlen(payload), (void *)payload, 0, alertQoS(s)) != MQTTCLIENT_SUCCESS)
 			return;	/* Let a chance for the next success */
 		s->toalerted = false;
 	}

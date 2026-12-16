@@ -51,7 +51,7 @@ void sentAlertsCounter( void ){
 		char tmsg[31];
 		sprintf(tmsg, "%u", nbre);
 
-		mqttpublish(cfg.client, mod_alert.countertopic, strlen(tmsg), tmsg, 0);
+		mqttpublishQoS(cfg.client, mod_alert.countertopic, strlen(tmsg), tmsg, 0, cfg.AlertQoS);
 
 		pthread_mutex_unlock(&mod_alert.alerts_lock);
 
@@ -118,7 +118,7 @@ void malert_postconfInit(struct Section *asec){
 		exit(EXIT_FAILURE);
 	}
 
-	if(s->section.topic && mqttsubscribe(s->section.topic, s->section.qos) != MQTTCLIENT_SUCCESS)	/* Error logged, retried after a broker reconnection */
+	if(s->section.topic && mqttsubscribe(s->section.topic, alertQoS(&s->section)) != MQTTCLIENT_SUCCESS)	/* Error logged, retried after a broker reconnection */
 		SectionError((struct Section *)s, true);
 }
 

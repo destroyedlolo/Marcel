@@ -15,6 +15,14 @@ Example :
 It may be repeated to provide fallback brokers : they are tried in order at each (re)connection
 (see [High availability](#high-availability)).
 
+* **AlertQoS=** Minimal QoS (`0`, `1` or `2`, `0` by default) of alerts : `Alert/...` published by Marcel
+(timeouts, 1-wire, DPD), alerts' subscriptions of *mod_alert* and its alerts counter.
+* **NotificationQoS=** Minimal QoS (`0`, `1` or `2`, `0` by default) of notifications : DPD's notifications,
+notifications' subscriptions of *mod_alert* and named notifications' status.<br>
+A section's own **QoS=** is used if it is higher.
+* **LogQoS=** QoS (`0`, `1` or `2`, `0` by default) of `Log/Fatal` and `Log/Error` logs. Other logs stay in QoS 0
+(see [Logging](../../README.md#logging)).
+
 * **StatusTopic=** Topic where Marcel's status is published (retained, QoS 1) :
 `online` after each (re)connection, `offline` before a clean shutdown.
 `offline` is also left to the broker as *Last Will* : the broker publishes it itself

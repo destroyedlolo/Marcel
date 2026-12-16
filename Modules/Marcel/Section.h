@@ -83,6 +83,19 @@ extern void SectionTimeout(struct Section *, bool alert, const char *fmt, ...) P
 extern void SectionTimeoutOver(struct Section *);
 extern void prepareTopicsFilter(void);
 
+	/* QoS of alerts and notifications : the highest of the section's QoS=
+	 * and of the global AlertQoS= / NotificationQoS=
+	 */
+static inline int alertQoS(const struct Section *s){
+	int q = s ? s->qos : 0;
+	return q > cfg.AlertQoS ? q : cfg.AlertQoS;
+}
+
+static inline int notificationQoS(const struct Section *s){
+	int q = s ? s->qos : 0;
+	return q > cfg.NotificationQoS ? q : cfg.NotificationQoS;
+}
+
 	/* Timeout to apply : Timeout= if set, otherwise the module's default */
 static inline int sectionTimeout(const struct Section *s, int def){
 	return (s && s->timeout) ? s->timeout : def;

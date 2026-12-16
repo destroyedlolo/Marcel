@@ -28,7 +28,9 @@ of the section : subscriptions, publications, alerts and status changes.
 > [!NOTE]
 > * The QoS doesn't keep messages while the broker is unreachable : they are lost.
 > * The broker may grant a lower QoS than requested (i.e. Mosquitto's `max_qos`).
-> * Marcel's own messages (logs, alerts counter, named notifications status) stay in QoS 0.
+> * Alerts and notifications use the highest of the section's `QoS=` and of the global `AlertQoS=` /
+> `NotificationQoS=` (see [Marcel's directives](Marcel/README.md)).
+> * Logs stay in QoS 0, except errors (see `LogQoS=`).
 
 ### Timeouts
 

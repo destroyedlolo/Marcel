@@ -75,6 +75,24 @@ static enum RC_readconf mc_readconf(uint8_t mid, const char *l, struct Section *
 		if(cfg.verbose)
 			publishLog('C', "\tBroker : '%s'%s", b, cfg.nbrokers > 1 ? " (fallback)" : "");
 		return ACCEPTED;
+	} else if((arg = striKWcmp(l,"AlertQoS=")) || (arg = striKWcmp(l,"NotificationQoS=")) || (arg = striKWcmp(l,"LogQoS="))){
+		const char *what = (*l == 'A' || *l == 'a') ? "AlertQoS=" : (*l == 'N' || *l == 'n') ? "NotificationQoS=" : "LogQoS=";
+		int *target = (*l == 'A' || *l == 'a') ? &cfg.AlertQoS : (*l == 'N' || *l == 'n') ? &cfg.NotificationQoS : &cfg.LogQoS;
+
+		if(*section){
+			publishLog('F', "%s can't be part of a section", what);
+			exit(EXIT_FAILURE);
+		}
+		if(strlen(arg) != 1 || *arg < '0' || *arg > '2'){
+			publishLog('F', "%s '%s' is not a valid QoS (0, 1 or 2)", what, arg);
+			exit(EXIT_FAILURE);
+		}
+
+		*target = *arg - '0';
+
+		if(cfg.verbose)
+			publishLog('C', "\t%s %c", what, *arg);
+		return ACCEPTED;
 	} else if((arg = striKWcmp(l,"StatusTopic="))){
 		if(*section){
 			publishLog('F', "StatusTopic= can't be part of a section");
@@ -325,6 +343,7 @@ void init_module_core(){
 	cfg.Brokers = NULL;
 	cfg.nbrokers = 0;
 	cfg.StatusTopic = NULL;
+	cfg.AlertQoS = cfg.NotificationQoS = cfg.LogQoS = 0;
 	cfg.User = NULL;
 	cfg.Password = NULL;
 	cfg.client = NULL;
