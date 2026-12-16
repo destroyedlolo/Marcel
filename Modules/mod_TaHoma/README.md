@@ -26,11 +26,6 @@ accessible.
 - [Usage](#usage)
 - [Build dependencies](#build-dependencies)
 
-# Status of this module
-
-> [!CAUTION]
-> We launched this module into production due to user demand, but it remains a work in progress (e.g., Lua user functions are still pending).
-
 # Setup
 
 Use **[TaHomaCtl](https://github.com/destroyedlolo/TaHomaCtl)** companion as per the following procedure :
