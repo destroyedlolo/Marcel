@@ -56,6 +56,9 @@ BUILD_TAHOMA=1
 # RFXcom handling
 BUILD_RFXTRX=1
 
+# Hoymiles' inverters figures (from the DTU's MQTT data)
+BUILD_HOYMILES=1
+
 # Example plugin
 # This one is strictly NO-USE. Its only purpose is to demonstrate how to build a plugin
 # BUILD_DUMMY=1
@@ -179,7 +182,7 @@ else
 fi
 
 # Enable JSon-c for modules having to handle Json data as well as curl
-if [[ -n "${BUILD_METEOOWM+x}" || -n "${BUILD_TAHOMA+x}" || -n "${BUILD_ALERT+x}" ]]; then
+if [[ -n "${BUILD_METEOOWM+x}" || -n "${BUILD_TAHOMA+x}" || -n "${BUILD_ALERT+x}" || -n "${BUILD_HOYMILES+x}" ]]; then
 	JSON="\$(shell pkg-config --cflags json-c ) -DUSE_CURL"
 	JSONLIB="\$(shell pkg-config --libs json-c ) -lcurl"
 else
@@ -269,6 +272,9 @@ if [ ${BUILD_RFXTRX+x} ]; then
 fi
 if [ ${BUILD_TAHOMA+x} ]; then
 	echo -e '\t$(MAKE) -C Modules/mod_TaHoma' >> Makefile
+fi
+if [ ${BUILD_HOYMILES+x} ]; then
+	echo -e '\t$(MAKE) -C Modules/mod_Hoymiles' >> Makefile
 fi
 if [ ${BUILD_DUMMY+x} ]; then
 	echo -e '\t$(MAKE) -C Modules/mod_dummy' >> Makefile
@@ -371,6 +377,12 @@ fi
 if [ ${BUILD_TAHOMA+x} ]; then
 	cd Modules/mod_TaHoma
 	LFMakeMaker -v +f=Makefile --opts="$CFLAGS $LUA $JSON $DEBUG $MCHECK" *.c -so=../../mod_TaHoma.so > Makefile
+	cd ../..
+fi
+
+if [ ${BUILD_HOYMILES+x} ]; then
+	cd Modules/mod_Hoymiles
+	LFMakeMaker -v +f=Makefile --opts="$CFLAGS $LUA $JSON $DEBUG $MCHECK" *.c -so=../../mod_Hoymiles.so > Makefile
 	cd ../..
 fi
 

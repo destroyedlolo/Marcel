@@ -62,12 +62,13 @@
  *		 	----------
  * 09/12/2026	- LF - V9.00 - Large security and design improvements
  * 11/12/2026	- LF - v9.01 - Add QoS, multi broker supports, etc ...
+ * 16/12/2026	- LF - v9.02 - Add mod_Hoymiles
  */
 
 #ifndef MARCEL_VERSION_H
 #define MARCEL_VERSION_H
 
-#define MARCEL_VERSION "9.0100"		/* Need to stay numerique as exposed to Lua 
+#define MARCEL_VERSION "9.0200"		/* Need to stay numerique as exposed to Lua 
 							 * VV.SSMM :
 							 * 	VV - Version
 							 * 	SS - SubVersion

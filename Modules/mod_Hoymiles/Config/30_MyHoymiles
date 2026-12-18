@@ -1,0 +1,34 @@
+# mod_hoymiles example
+
+Needs=mod_hoymiles
+
+*Hoymiles=Solar
+	# "quick" data published by the Hoymiles' DTU (JSON)
+	Topic=homeassistant/sensor/MI-4161A389C841/quick/state
+	# QoS of the subscription
+#	QoS=0
+
+	# Inverter's efficiency : grid_on_p / sys_pv_p (%)
+	# Not published when there is no production (sys_pv_p = 0)
+	EfficiencyTopic=Solar/Efficiency
+#	EfficiencyQoS=0
+
+	# Power delivered by the inverter : sys_plug_p (W)
+	PowerTopic=Solar/Power
+#	PowerQoS=0
+
+	# Self-sufficiency : part of the consumption covered by the solar production
+	# sys_pv_p / sys_load_p (%, at most 100 ; 100 without consumption)
+	SelfSufficiencyTopic=Solar/SelfSufficiency
+#	SelfSufficiencyQoS=0
+
+	# Publish retained messages
+#	Retained
+
+	# Validation function(sectionid, payload)
+	# if it returns 'true', figures are computed and published
+	# ('false' or nothing : the message is ignored)
+#	Func=
+
+	# Section starting disabled
+#	Disabled
