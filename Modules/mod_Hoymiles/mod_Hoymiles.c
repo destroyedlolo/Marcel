@@ -1,4 +1,4 @@
-/* mod_hoymiles
+/* mod_Hoymiles
  *
  * Compute figures from Hoymiles' inverters "quick" data, as published
  * on MQTT by the DTU (i.e. homeassistant/sensor/<serial>/quick/state) :
@@ -8,14 +8,14 @@
  * Published figures (each one is optional) :
  * 	- efficiency : grid_on_p / sys_pv_p (%)
  * 	- power : sys_plug_p (W)
- * 	- self-sufficiency : sys_pv_p / sys_load_p (%, at most 100 ; 100 without consumption)
+ * 	- self-sufficiency : sys_pv_p / sys_load_p (%, at most 100 ; not published without consumption)
  *
  * This file is part of Marcel project and is following the same
  * license rules (see LICENSE file)
  *
  */
 
-#include "mod_hoymiles.h"
+#include "mod_Hoymiles.h"
 #include "../Marcel/MQTT_tools.h"
 #ifdef LUA
 #	include "../mod_Lua/mod_Lua.h"
@@ -24,10 +24,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
-#include <stddef.h>
 #include <json-c/json.h>
 
-static struct module_hoymiles mod_hoymiles;
+static struct module_hoymiles mod_Hoymiles;
 
 enum {
 	SHM_HOYMILES = 0
@@ -192,8 +191,8 @@ static bool shm_processHM(struct Section *asec, const char *topic, char *payload
 	if(s->selfsufficiency.topic){
 		if(!getFigure(obj, "sys_load_p", &load))
 			inerror = missing(s, "sys_load_p");
-		else if(pvok){
-			double ss = (load > 0) ? pv / load * 100.0 : 100.0;	/* No consumption : fully self-sufficient */
+		else if(pvok && (load > 0)){
+			double ss = pv / load * 100.0;
 			if(ss > 100.0)	/* Production exceeds consumption : fully self-sufficient */
 				ss = 100.0;
 			hmPublish(s, &s->selfsufficiency, ss);
@@ -258,17 +257,17 @@ static enum RC_readconf readconf(uint8_t mid, const char *l, struct Section **se
 	} else if(*section && ((*section)->id & 0xff) == mid){	/* Only our own sections */
 		struct section_hoymiles *s = *(struct section_hoymiles **)section;
 
-		static const struct {
+		const struct {
 			const char *topic, *qos;
-			size_t offset;
+			struct hm_output *data;	/* Where data are stored */
 		} outputs[] = {
-			{ "EfficiencyTopic=", "EfficiencyQoS=", offsetof(struct section_hoymiles, efficiency) },
-			{ "PowerTopic=", "PowerQoS=", offsetof(struct section_hoymiles, power) },
-			{ "SelfSufficiencyTopic=", "SelfSufficiencyQoS=", offsetof(struct section_hoymiles, selfsufficiency) }
+			{ "EfficiencyTopic=", "EfficiencyQoS=", &s->efficiency },
+			{ "PowerTopic=", "PowerQoS=", &s->power },
+			{ "SelfSufficiencyTopic=", "SelfSufficiencyQoS=", &s->selfsufficiency }
 		};
 
-		for(size_t i = 0; i < sizeof(outputs)/sizeof(*outputs); i++){
-			struct hm_output *o = (struct hm_output *)((char *)s + outputs[i].offset);
+		for(size_t i = 0; i < sizeof(outputs)/sizeof(*outputs); ++i){
+			struct hm_output *o = outputs[i].data;
 
 			if((arg = striKWcmp(l, outputs[i].topic))){
 				acceptSectionDirective(*section, outputs[i].topic);
@@ -319,12 +318,12 @@ static const struct luaL_Reg shmM[] = {
 #endif
 
 void InitModule( void ){
-	initModule((struct Module *)&mod_hoymiles, "mod_hoymiles");
+	initModule((struct Module *)&mod_Hoymiles, "mod_Hoymiles");
 
-	mod_hoymiles.module.readconf = readconf;
-	mod_hoymiles.module.acceptSDirective = mhm_acceptSDirective;
+	mod_Hoymiles.module.readconf = readconf;
+	mod_Hoymiles.module.acceptSDirective = mhm_acceptSDirective;
 
-	registerModule( (struct Module *)&mod_hoymiles );
+	registerModule( (struct Module *)&mod_Hoymiles );
 
 #ifdef LUA
 	if(mod_Lua){ /* Is mod_Lua loaded ? */

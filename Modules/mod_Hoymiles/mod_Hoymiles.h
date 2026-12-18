@@ -1,4 +1,4 @@
-/* mod_hoymiles
+/* mod_Hoymiles
  *
  * Compute figures from Hoymiles' inverters "quick" data
  *

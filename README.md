@@ -22,7 +22,7 @@
     + [1-wire (mod_1wire)](#1-wire-mod_1wire)
     + [OpenWeatherMap (mod_OpenWeatherMap)](#openweathermap-mod_openweathermap)
     + [mod_TaHoma own's](#mod_tahoma-owns)
-    + [Hoymiles (mod_hoymiles)](#hoymiles-mod_hoymiles)
+    + [Hoymiles (mod_Hoymiles)](#hoymiles-mod_hoymiles)
 - [⚙️ Running](#running)
   * [Configuration](#configuration)
   * [Launch options :](#launch-options-)
@@ -72,7 +72,7 @@ Incoming data can be validated and enhanced utilizing the system's powerful **Lu
 - **mod_OpenWeatherMap** : Publishes weather forecasts
 - **mod_RFXtrx** : Controls devices via an RFXtrx transceiver (such as RTS shutters)
 - **mod_TaHoma** : Reads data from and controls devices locally via your TaHoma box, without using its cloud service
-- **mod_hoymiles** : Computes efficiency, power and self-sufficiency from Hoymiles' inverters data
+- **mod_Hoymiles** : Computes efficiency, power and self-sufficiency from Hoymiles' inverters data
 - **mod_ups** : Gets UPS information from a NUT server
 - and much more ...
 
@@ -118,7 +118,7 @@ In addition, [json-c](https://github.com/json-c/json-c/wiki) and [libcurl](https
 
 [json-c](https://github.com/json-c/json-c/wiki) and [libcurl](https://curl.se/libcurl/) are needed to communicate with your TaHoma.
 
-### Hoymiles (mod_hoymiles)
+### Hoymiles (mod_Hoymiles)
 
 [json-c](https://github.com/json-c/json-c/wiki) is needed to parse the DTU's data.
 

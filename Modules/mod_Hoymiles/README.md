@@ -1,4 +1,4 @@
-mod_hoymiles
+mod_Hoymiles
 ====
 
 Computes figures from **Hoymiles** micro-inverters' data, as published on MQTT by their DTU
@@ -18,7 +18,7 @@ Values are published with one decimal.
 
 * **Efficiency** is not published when there is no production (`sys_pv_p` is 0, i.e. at night).
 * **Self-sufficiency** is the part of the consumption covered by the solar production. It is 100 % when
-the production exceeds the consumption or when there is no consumption.<br>
+the production exceeds the consumption.<br>
 Not to be confused with *self-consumption*, the part of the production consumed locally.
 
 > [!NOTE]

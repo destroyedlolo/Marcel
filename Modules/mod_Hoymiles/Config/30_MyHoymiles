@@ -1,6 +1,6 @@
-# mod_hoymiles example
+# mod_Hoymiles example
 
-Needs=mod_hoymiles
+Needs=mod_Hoymiles
 
 *Hoymiles=Solar
 	# "quick" data published by the Hoymiles' DTU (JSON)
@@ -18,7 +18,7 @@ Needs=mod_hoymiles
 #	PowerQoS=0
 
 	# Self-sufficiency : part of the consumption covered by the solar production
-	# sys_pv_p / sys_load_p (%, at most 100 ; 100 without consumption)
+	# sys_pv_p / sys_load_p (%, at most 100 ; not published without consumption)
 	SelfSufficiencyTopic=Solar/SelfSufficiency
 #	SelfSufficiencyQoS=0
 
