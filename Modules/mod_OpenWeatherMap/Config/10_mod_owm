@@ -1,0 +1,7 @@
+# Load the OpenWeatherMap module
+
+LoadModule=mod_owm.so
+
+# APIKey to get from https://openweathermap.org
+APIkey=
+

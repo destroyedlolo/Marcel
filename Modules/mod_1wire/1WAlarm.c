@@ -1,0 +1,233 @@
+/* 1WAlarm.c
+ *
+ * Handle alarm driven probe
+ *
+ * This file is part of Marcel project and is following the same
+ * license rules (see LICENSE file)
+ *
+ * 11/10/2022 - LF - First version
+ */
+
+#include "mod_1wire.h"	/* module's own stuffs */
+#ifdef LUA
+#	include "../mod_Lua/mod_Lua.h"
+#endif
+#include "../Marcel/MQTT_tools.h"
+
+#include <stdlib.h>
+#include <errno.h>
+#include <assert.h>
+#include <dirent.h>
+
+	/* ***
+	 * Process one probe
+	 * ***/
+static void processProbe( struct section_1wAlarm *s){
+	if(isDisabled((struct Section *)s)){
+#ifdef DEBUG
+			if(cfg.debug)
+				publishLog('d', "[%s] is disabled", s->common.section.uid);
+#endif
+		return;
+	}
+
+	FILE *f;
+	char l[MAXLINE];
+
+	if(!(f = fopen( s->common.file, "r" ))){	/* probe is not reachable */
+		char *emsg = strerror(errno);
+		SectionError((struct Section *)s, true);
+
+		publishLog('E', "[%s] %s : %s", s->common.section.uid, s->common.file, emsg);
+
+		publishOwError(&s->common, emsg);
+
+#ifdef LUA
+		if(mod_Lua && s->common.failfuncid != LUA_REFNIL){
+			mod_Lua->lockState("1WAlarm");
+			mod_Lua->pushFunctionId( s->common.failfuncid );
+			mod_Lua->pushString( s->common.section.uid );
+			mod_Lua->pushString( emsg );
+			if(mod_Lua->exec(2, 0)){
+				publishLog('E', "[%s] 1WAlarm failfunction : %s", s->common.section.uid, mod_Lua->getStringFromStack(-1));
+				mod_Lua->pop(1);	/* pop error message from the stack */
+			}
+			mod_Lua->unlockState("1WAlarm");
+		}
+#endif
+	} else {
+		publishOwRecovery(&s->common);	/* The probe is reachable */
+
+		if(!fgets(l, MAXLINE, f)){
+			publishLog('E', "[%s] : %s -> Unable to read a float value.", s->common.section.uid, s->common.file);
+			SectionError((struct Section *)s, true);
+		} else {
+			bool publish = true;
+
+#ifdef LUA
+			if(mod_Lua && s->common.section.funcid != LUA_REFNIL){
+				mod_Lua->lockState("1WAlarm");
+				mod_Lua->pushFunctionId( s->common.section.funcid );
+				mod_Lua->pushString( s->common.section.uid );
+				mod_Lua->pushString( s->common.section.topic );
+				mod_Lua->pushString( l );
+				if(mod_Lua->exec(3, 1)){
+					publishLog('E', "[%s] 1WAlarm : %s", s->common.section.uid, mod_Lua->getStringFromStack(-1));
+					mod_Lua->pop(1);	/* pop error message from the stack */
+				} else {
+					publish = mod_Lua->getBooleanFromStack(-1);	/* Check the return code */
+					mod_Lua->pop(1);
+				}
+				mod_Lua->unlockState("1WAlarm");
+			}
+#endif
+
+			SectionError((struct Section *)s, false);
+			if(publish){
+				publishLog('T', "[%s] -> %s", s->common.section.uid, l);
+				mqttpublishQoS(cfg.client, s->common.section.topic, strlen(l), l, s->common.section.retained, s->common.section.qos );
+			} else
+				publishLog('T', "[%s] UserFunction requested not to publish", s->common.section.uid);
+		}
+
+		fclose(f);
+	}
+}
+
+	/* ***
+	 * Slave thread to scan Alert directory
+	 * ***/
+void *scanAlertDir(void *amod){
+	(void)amod;	/* unused : mod_1wire is global */
+	uint16_t sid = S1_ALRM << 8 | mod_1wire.module.module_index;
+	struct timespec next = { 0, 0 };	/* Next deadline (see waitNextTick()) */
+
+	for(;;){
+		struct dirent *de;
+		DIR *d = opendir( mod_1wire.OwAlarm );
+		if( !d ){
+			mod_1wire.alarm_in_error = true;
+			publishLog(mod_1wire.OwAlarmKeep ? 'E' : 'F', "[1-wire Alarm] : %s", strerror(errno));
+			if(!mod_1wire.OwAlarmKeep)
+				pthread_exit(0);
+		} else {
+			mod_1wire.alarm_in_error = false;
+			while(( de = readdir(d) )){
+				if( de->d_type == 4 && *de->d_name != '.' ){	/* 4 : directory */
+					publishLog('T', "%s : in alert", de->d_name);
+
+						/* Look for corresponding section */
+					for(struct section_1wAlarm *s = (struct section_1wAlarm *)sections; s; s = (struct section_1wAlarm *)s->common.section.next){
+						if( s->common.section.id == sid && strstr(s->common.file, de->d_name)){
+							processProbe(s);
+						}
+					}
+				}
+			}
+			closedir(d);
+		}
+
+		waitNextTick(&next, mod_1wire.OwAlarmSample);
+	}
+}
+
+	/* ***
+	 * Startup of 1-wire alarm driven probe
+	 * ***/
+void start1WAlarm( uint8_t mid ){
+	uint16_t sid = (S1_ALRM << 8) | mid;	/* Alarm sectionID */
+
+	if(!mod_1wire.alarm_in_use){
+		publishLog('W', "[mod_1wire] No alarm defined");
+		return;
+	}
+		
+		/* Sanity checks */
+	if(!mod_1wire.OwAlarm){
+		publishLog('F', "[mod_1wire] 1wire-Alarm-directory must be set. Dying ...");
+		exit(EXIT_FAILURE);
+	}
+
+	if(mod_1wire.OwAlarmSample <= 0){
+		publishLog('F', "[mod_1wire] 1wire-Alarm-sample can't be <= 0. Dying ...");
+		exit(EXIT_FAILURE);
+	}
+
+
+		/* As section identifier is part of the common Section structure, 
+		 * it's harmless to directly use section_1wAlarm pointer
+		 */
+	for(struct section_1wAlarm *s = (struct section_1wAlarm *)sections; s; s = (struct section_1wAlarm *)s->common.section.next){
+		if(s->common.section.id == sid){
+				/* Sanity checks */
+			if(!s->common.section.topic){
+				publishLog('F', "[%s] Topic must be set. Dying ...", s->common.section.uid);
+				exit(EXIT_FAILURE);
+			}
+
+			if(!s->common.file){
+				publishLog('F', "[%s] File must be set. Dying ...", s->common.section.uid);
+				exit(EXIT_FAILURE);
+			}
+
+			if(isDisabled((struct Section *)s)){
+#ifdef DEBUG
+				if(cfg.debug)
+					publishLog('d', "[%s] is disabled", s->common.section.uid);
+#endif
+			}
+
+#ifdef LUA
+			if(mod_Lua && s->common.section.funcname){
+				
+				if( (s->common.section.funcid = mod_Lua->findUserFunc(s->common.section.funcname)) == LUA_REFNIL ){
+					publishLog('F', "[%s] configuration error : user function \"%s\" is not defined", s->common.section.uid, s->common.section.funcname);
+					exit(EXIT_FAILURE);
+				}
+			}
+
+			if(mod_Lua && s->common.failfunc){
+				if( (s->common.failfuncid = mod_Lua->findUserFunc(s->common.failfunc)) == LUA_REFNIL ){
+					publishLog('F', "[%s] configuration error : Fail function \"%s\" is not defined", s->common.section.uid, s->common.failfunc);
+					exit(EXIT_FAILURE);
+				}
+			}
+
+			if(mod_Lua && s->initfunc){	/* Initialise all 1wAlarm */
+				int funcid;
+				if( (funcid = mod_Lua->findUserFunc(s->initfunc)) == LUA_REFNIL ){
+					publishLog('E', "[%s] configuration error : Init function \"%s\" is not defined. Dying.", s->common.section.uid, s->initfunc);
+					exit(EXIT_FAILURE);
+				}
+
+				mod_Lua->lockState("1WAlarm");
+				mod_Lua->pushFunctionId( funcid );
+				mod_Lua->pushString( s->common.section.uid );
+				mod_Lua->pushString( s->common.file );
+				if(mod_Lua->exec(2, 0)){
+					publishLog('E', "[%s] Init function : %s", s->common.section.uid, mod_Lua->getStringFromStack(-1));
+					mod_Lua->pop(1);	/* pop error message from the stack */
+				}
+				mod_Lua->unlockState("1WAlarm");
+			}
+#endif
+
+			/* First reading if Immediate */
+			if(s->common.section.immediate)
+				processProbe(s);
+		}
+	}
+
+	/* Launch reading thread */
+	pthread_attr_t thread_attr;
+		/* Not in assert() : it would disappear if compiled with NDEBUG */
+	if(pthread_attr_init (&thread_attr) || pthread_attr_setdetachstate (&thread_attr, PTHREAD_CREATE_DETACHED)){
+		publishLog('F', "Can't initialise 1-wire alert reader thread's attributes");
+		exit(EXIT_FAILURE);
+	}
+
+	if(pthread_create( &(mod_1wire.thread), &thread_attr, scanAlertDir, NULL)){	/* returns an error number, not -1 */
+		publishLog('F', "Can't create 1-wire alert reader thread");
+		exit(EXIT_FAILURE);
+	}
+}
