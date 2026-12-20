@@ -1,13 +1,64 @@
 mod_Hoymiles
 ====
 
-Computes figures from **Hoymiles** micro-inverters' data, as published on MQTT by their DTU
-(i.e. the "*quick*" sensor exposed for Home Assistant) :
+Computes figures from **Hoymiles** micro-inverters' data, as published on MQTT.  
+
+> [!NOTE]
+> [json-c](https://github.com/json-c/json-c/wiki) is needed.
+
+
+## Accepted global directives
+none
+
+## Section Hoymiles
+
+Real time production.
+
+### Directives
+
+* **Topic=** Topic where the DTU publishes its JSON data (mandatory)
+* **QoS=** QoS of the subscription (`0` by default)
+* **PowerTopic=** Topic to publish the power to
+* **PowerQoS=** its QoS (`0`, `1` or `2`, `0` by default)
+* **EfficiencyTopic=** Topic to publish the efficiency to
+* **EfficiencyQoS=** its QoS (`0`, `1` or `2`, `0` by default)
+* **SelfSufficiencyTopic=** Topic to publish the self-sufficiency to
+* **SelfSufficiencyQoS=** its QoS (`0`, `1` or `2`, `0` by default)
+* **Retained** figures are published as retained messages
+* **Func=** user validation function (see below; **mod_Lua** needed)
+* **Disabled** start this section disabled
+
+Each figure is optional (only published if its topic is set), but at least one has to be set.
+
+### incoming topics
+
+As example : `homeassistant/sensor/MI-4161A389C841/quick/state`
 
 ```
-homeassistant/sensor/MI-4161A389C841/quick/state {"grid_on_p":56.6,"pv1_p":32.2,"pv2_p":27.7,"sys_pv_p":59.9,"sys_plug_p":56.6,"sys_grid_p":598.0,"sys_load_p":654.6,"sys_sp_p":0.0}
+{
+  "grid_on_p": 56.6,
+  "pv1_p": 32.2,
+  "pv2_p": 27.7,
+  "sys_pv_p": 59.9,
+  "sys_plug_p": 56.6,
+  "sys_grid_p": 598.0,
+  "sys_load_p": 654.6,
+  "sys_sp_p": 0
+}
 ```
+With
+| Field | Value | Meaning |
+| :--- | :--- | :--- |
+| **`grid_on_p`** | `56.6` W | **On-grid AC output power** delivered to your home circuit by this specific microinverter (after DC-to-AC conversion losses). |
+| **`pv1_p`** | `32.2` W | **Solar panel 1 DC power** coming into MPPT input 1. |
+| **`pv2_p`** | `27.7` W | **Solar panel 2 DC power** coming into MPPT input 2. |
+| **`sys_pv_p`** | `59.9` W | **Total system solar DC power** across all panels (`pv1_p` + `pv2_p` = 32.2 + 27.7 = 59.9 W). |
+| **`sys_plug_p`** | `56.6` W | **Total AC power injected via the plug** across all connected Hoymiles microinverters in the system. |
+| **`sys_grid_p`** | `598.0` W | **Utility grid power** measured by your smart meter. A positive value means you are importing electricity from the grid; a negative value indicates excess solar power being exported to the grid.<br>*(if a smart meter is connected).*  |
+| **`sys_load_p`** | `654.6` W | **Total home power consumption** at that moment.<br>*(accurate only if a smart meter is connected).* |
+| **`sys_sp_p`** | `0.0` W | **Smart Plug power** consumed by any smart plugs paired with your Hoymiles ecosystem (none currently active). |
 
+From which following figures can be computed :
 | Figure | Formula | Example above |
 |---|---|---|
 | Efficiency | `grid_on_p / sys_pv_p` (%) | 94.5 |
@@ -22,26 +73,8 @@ the production exceeds the consumption.<br>
 Not to be confused with *self-consumption*, the part of the production consumed locally.
 
 > [!NOTE]
-> [json-c](https://github.com/json-c/json-c/wiki) is needed.
-
-### Accepted global directives
-none
-
-## Section Hoymiles
-
-* **Topic=** Topic where the DTU publishes its JSON data (mandatory)
-* **QoS=** QoS of the subscription (`0` by default)
-* **EfficiencyTopic=** Topic to publish the efficiency to
-* **EfficiencyQoS=** its QoS (`0`, `1` or `2`, `0` by default)
-* **PowerTopic=** Topic to publish the power to
-* **PowerQoS=** its QoS (`0`, `1` or `2`, `0` by default)
-* **SelfSufficiencyTopic=** Topic to publish the self-sufficiency to
-* **SelfSufficiencyQoS=** its QoS (`0`, `1` or `2`, `0` by default)
-* **Retained** figures are published as retained messages
-* **Func=** user validation function (see below; **mod_Lua** needed)
-* **Disabled** start this section disabled
-
-Each figure is optional (only published if its topic is set), but at least one has to be set.
+> Additional topics (like .../device/state) are published, but they either duplicate smart meter
+> readings or provide internal metrics (like per-PV energy) that aren't relevant to an EMS. I've left them out for now.
 
 ## User function
 ### Arguments
